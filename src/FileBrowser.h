@@ -10,6 +10,7 @@
 #include <Arduino.h>
 #include <SD.h>
 #include "MenuScreen.h"
+#include "utils.h" // FILE_SIZE_TEXT_SIZE, the size of _sizeText
 #include "TextFileViewer.h"
 #include "BinaryFileViewer.h"
 
