@@ -41,7 +41,6 @@ using std::malloc;
 
 inline size_t strlen_P(const char *s) { return std::strlen(s); }
 inline char *strcpy_P(char *dest, const char *src) { return std::strcpy(dest, src); }
-inline char *strncpy_P(char *dest, const char *src, size_t size) { return std::strncpy(dest, src, size); }
 inline int strcmp_P(const char *a, const char *b) { return std::strcmp(a, b); }
 inline void *memcpy_P(void *destination, const void *source, size_t length) { return std::memcpy(destination, source, length); }
 #define pgm_read_byte(address) (*(const uint8_t *)(address))

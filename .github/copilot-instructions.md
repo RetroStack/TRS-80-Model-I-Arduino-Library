@@ -140,7 +140,7 @@ Each of these has one home. Use it instead of writing the value or the text agai
 - **Footer hints** such as `[M] Back`: `UIHints.h`
 - **Address ranges of the Model I**: `M1MemoryMap.h`
 - **Pins**: the bus in `port_config.h` (`PIN_<SIGNAL>_NUMBER` and the runs of the two buses), the SD select pin as `SDCardClass::SELECT_PIN` in `SDCard.h` and again as `PIN_SD_SELECT` at the top of `M1Shield.cpp`, which deselects it in every build (a change goes into both: the `static_assert` between them runs only in a build with the SD library), the parts of the shield at the top of `M1Shield.cpp`
-- **The version**: `M1Version.h`, together with the `version=` line of `library.properties`; the native test `test_version` compares the two, and compares with them `M1_VERSION_STRING`, the version placeholder of the three issue forms and the newest heading of `CHANGELOG.md`, which may also be `## Unreleased`
+- **The version**: `M1Version.h`, together with the `version=` line of `library.properties`; the native test `test_version` compares the two, and compares with them `M1_VERSION_STRING`, the version placeholder of every issue form and the newest heading of `CHANGELOG.md`, which may also be `## Unreleased`
 - **The text of bus values**, in hex, in binary and as pin directions: `BusText.h`, which the bus headers include instead of `utils.h`
 - **Logic that needs no hardware**: `utils.h` and `utils.cpp`, and `InputKernel.h` for the buttons and the joystick, each with its tests in `extras/test`
 - **A copy of a flash string in RAM**: `FlashBuffer`

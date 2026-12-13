@@ -62,10 +62,13 @@ test_RenderManager: test_RenderManager.cpp ../../src/RenderManager.cpp
 test_utils: test_utils.cpp ../../src/utils.cpp ../../src/ILogger.cpp
 	$(call build,$(filter %.cpp,$^))
 
-# library.properties, the three issue forms and CHANGELOG.md are prerequisites so
+# library.properties, the issue forms and CHANGELOG.md are prerequisites so
 # that a version bump in any of them reruns the comparison; they are not
-# compiler inputs, and the filter drops them.
-test_version: test_version.cpp ../../library.properties ../../.github/ISSUE_TEMPLATE/bug_report.yml ../../.github/ISSUE_TEMPLATE/feature_request.yml ../../.github/ISSUE_TEMPLATE/hardware_report.yml ../../CHANGELOG.md
+# compiler inputs, and the filter drops them. The forms are every .yml or
+# .yaml file of .github/ISSUE_TEMPLATE but config.yml, as test_version.cpp
+# finds them.
+ISSUE_FORMS := $(sort $(filter-out %/config.yml %/config.yaml,$(wildcard ../../.github/ISSUE_TEMPLATE/*.yml ../../.github/ISSUE_TEMPLATE/*.yaml)))
+test_version: test_version.cpp ../../library.properties $(ISSUE_FORMS) ../../CHANGELOG.md
 	$(call build,$(filter %.cpp,$^))
 
 # SDCard.cpp is built against stub/SD.h; the test supplies the card behind it.

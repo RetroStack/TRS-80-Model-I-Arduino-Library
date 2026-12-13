@@ -16,8 +16,12 @@
 
 #include "M1Version.h"
 #include "check.h"
+#include <algorithm>
 #include <cstdio>
 #include <cstring>
+#include <dirent.h>
+#include <string>
+#include <vector>
 
 // Read the value of "version=" from library.properties. Returns false if the
 // file or the line is missing.
@@ -73,6 +77,32 @@ static bool copyValue(const char *text, char *out, size_t outSize)
     memcpy(out, text, length);
     out[length] = '\0';
     return true;
+}
+
+// The issue forms, as paths from the root of the repository in the order of
+// their names: every .yml or .yaml file of .github/ISSUE_TEMPLATE but
+// config.yml, which configures the chooser and has no fields
+static std::vector<std::string> issueForms()
+{
+    std::vector<std::string> forms;
+    DIR *folder = opendir("../../.github/ISSUE_TEMPLATE");
+    if (folder == nullptr)
+    {
+        return forms;
+    }
+
+    for (const dirent *entry = readdir(folder); entry != nullptr; entry = readdir(folder))
+    {
+        const std::string name = entry->d_name;
+        const bool isForm = (name.size() > 4 && name.compare(name.size() - 4, 4, ".yml") == 0) || (name.size() > 5 && name.compare(name.size() - 5, 5, ".yaml") == 0);
+        if (isForm && name != "config.yml" && name != "config.yaml")
+        {
+            forms.push_back(".github/ISSUE_TEMPLATE/" + name);
+        }
+    }
+    closedir(folder);
+    std::sort(forms.begin(), forms.end());
+    return forms;
 }
 
 // Read the placeholder of the library-version field of an issue form, a path
@@ -205,10 +235,16 @@ int main()
         CHECK(same, "M1_VERSION_STRING matches library.properties");
     }
 
-    // The placeholder of the Library version field of each issue form
-    const char *const forms[] = {".github/ISSUE_TEMPLATE/bug_report.yml", ".github/ISSUE_TEMPLATE/feature_request.yml", ".github/ISSUE_TEMPLATE/hardware_report.yml"};
-    for (const char *form : forms)
+    // The placeholder of the Library version field of each issue form. A
+    // folder without one fails, so that no form goes unchecked unseen.
+    const std::vector<std::string> forms = issueForms();
+    if (forms.empty())
     {
+        checkFailed(".github/ISSUE_TEMPLATE holds the issue forms");
+    }
+    for (const std::string &path : forms)
+    {
+        const char *form = path.c_str();
         char message[160];
         char placeholder[32];
         bool havePlaceholder = readFormPlaceholder(form, placeholder, sizeof(placeholder));
