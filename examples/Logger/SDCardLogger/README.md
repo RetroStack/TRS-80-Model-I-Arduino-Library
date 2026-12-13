@@ -5,6 +5,7 @@ Logs to a file on the SD card, so that the log is still there after a reset or w
 ## What You'll Learn
 
 - How to start an `SDCardLogger`, check the result of `begin()` and carry on without a card
+- How to give a global logger its file name from flash, and name the file in a message with `getFilename()`
 - How to log at the four levels: `debug`, `info`, `warn` and `err`
 - How to print free text to a logger and what `flush()` is for
 - How `mute()`, `unmute()` and `setMinimumLevel()` keep lines off the card

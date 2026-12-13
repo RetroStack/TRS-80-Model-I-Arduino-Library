@@ -60,8 +60,11 @@ Display_ST7789_320x240 displayProvider;
 
 // The logger for the card, with the file it appends to. The SD library opens
 // 8.3 names only: up to 8 characters, a dot and up to 3 more. With a name
-// such as "session_log.txt" begin() fails.
-SDCardLogger sdLogger("DEMO.LOG");
+// such as "session_log.txt" begin() fails. F() cannot stand outside a
+// function, so the name is an array in flash. The messages below take it
+// from the logger with getFilename(), so it is changed here alone.
+const char LOG_NAME[] PROGMEM = "DEMO.LOG";
+SDCardLogger sdLogger((const __FlashStringHelper *)LOG_NAME);
 
 // The logger for the Serial Monitor
 SerialLogger serialLogger;
@@ -160,7 +163,9 @@ void startSDLog()
 {
     if (sdLogger.begin())
     {
-        Serial.println(F("SD log ready: lines go to DEMO.LOG."));
+        Serial.print(F("SD log ready: lines go to "));
+        Serial.print(sdLogger.getFilename());
+        Serial.println(F("."));
     }
     else
     {
@@ -184,7 +189,8 @@ void drawHint()
     gfx.setCursor(4, 4);
     gfx.print(F("SDCardLogger"));
     gfx.setCursor(4, 20);
-    gfx.print(F("Log file: DEMO.LOG"));
+    gfx.print(F("Log file: "));
+    gfx.print(sdLogger.getFilename());
     gfx.setCursor(4, 36);
     gfx.print(F("[M] Mount the card"));
 

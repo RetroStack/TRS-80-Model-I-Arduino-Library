@@ -84,6 +84,7 @@ void setup()
     Serial.println(F("File menu: [^v] Move  [S] Open (LEFT and RIGHT open as well)"));
     Serial.println(F("Viewer:    [^v] Page  [<>] Ends (the first and the last page)"));
     Serial.println(F("           [S] Jump (a quarter of the file ahead)  [M] Back"));
+    Serial.println(F("           [S] Retry in place of [S] Jump while an error is shown"));
 }
 
 void loop()

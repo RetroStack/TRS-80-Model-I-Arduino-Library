@@ -425,6 +425,17 @@ date and title.
   now, the replay is named only where the buffer kept a line, and the last
   line prints the size the screen reports. The sketch takes 50 bytes more
   flash.
+- **File examples:** the SDCardLogger example spelled `DEMO.LOG` in its
+  constructor and in two messages, which a renamed file left naming the
+  old one; the name is now an array in flash, and the messages take it
+  from the logger with `getFilename()`, as `docs/SDCardLogger.md` teaches.
+  ComprehensiveBinaryFileViewer printed `page 1 of 0` for an empty file
+  and the file size in decimal beside a hex offset; it prints `empty file`
+  and the size in hex. The Serial summaries of SimpleTextFileViewer and
+  ComprehensiveBinaryFileViewer list the Retry hints their footers show.
+  SDCardLogger takes 30 bytes more flash and 8 less SRAM,
+  ComprehensiveBinaryFileViewer 94 bytes more flash, SimpleTextFileViewer
+  76.
 
 ### Added
 

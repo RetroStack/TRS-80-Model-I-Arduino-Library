@@ -122,7 +122,15 @@ void HexDumpViewer::_reportPosition()
         return;
     }
 
+    // An empty file has no page; the panel says that it is empty
     const uint32_t pages = getTotalPages();
+    if (pages == 0)
+    {
+        Serial.println(F(": empty file"));
+        setProgressValue(0);
+        return;
+    }
+
     const uint32_t page = getCurrentPage();
 
     Serial.print(F(": page "));
@@ -131,8 +139,8 @@ void HexDumpViewer::_reportPosition()
     Serial.print(pages);
     Serial.print(F(", from offset 0x"));
     Serial.print(getCurrentOffset(), HEX);
-    Serial.print(F(", file size "));
-    Serial.println(getFileSize());
+    Serial.print(F(", file size 0x"));
+    Serial.println(getFileSize(), HEX);
 
     // The bar at the bottom fills up to the last page
     setProgressValue((pages > 0) ? (int)(page * 100 / pages) : 0);

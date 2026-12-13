@@ -17,7 +17,7 @@ A menu of three files. Each opens in `HexDumpViewer`, a class of the sketch that
 - A file opens in a `HexDumpViewer` titled with its name.
 - SELECT in the viewer jumps a quarter of the file ahead, and from the last quarter back to the first page. While an error is shown, it reads the file again with `refreshFile()` instead, so a file that could not be opened shows once the card holds it.
 - The footer names the buttons that do something: on a file of one page or an empty one only `[M] Back`, and while an error is shown `[S] Retry` in place of `[S] Jump`.
-- The progress bar shows how far into the file the page is. Every move is also printed to Serial as page, offset and file size.
+- The progress bar shows how far into the file the page is. Every move is also printed to Serial as page, offset and file size, the offset and the size in hex as on the panel, and an empty file as such.
 - MENU in the viewer creates a new menu.
 
 ## Controls
