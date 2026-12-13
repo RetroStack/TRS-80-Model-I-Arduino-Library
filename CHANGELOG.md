@@ -503,6 +503,14 @@ date and title.
   screens lead back take 72 to 86 bytes more flash, CompositeLogger 142 as
   it links `debugF()` for the line; a sketch with dialogs about 40 bytes of
   code and 40 of text.
+- **M1Shield:** `addDisplay()` kept the texts of why it refuses a pin,
+  such as `on the Model I address bus`, in the flash of a sketch without a
+  logger, about 300 bytes: its table of pins held their addresses. The
+  table now holds the number of a text, which is looked up for the log
+  line alone, and the line is unchanged. A sketch that calls
+  `addDisplay()` without a logger takes 322 bytes less flash, one with a
+  logger 16 bytes more. No example changes: ComprehensiveRenderTargets
+  calls it only once `SECOND_PANEL_PRESENT` is set.
 
 ### Docs
 

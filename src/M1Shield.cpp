@@ -125,23 +125,71 @@ static ActionTaken actionOf(const InputEvents &events)
     return static_cast<ActionTaken>(action);
 }
 
-// Why addDisplay() refuses a pin, as the log words it after "pin N is"
-static const char USE_CONTROL[] PROGMEM = "a Model I control signal";
-static const char USE_ADDRESS[] PROGMEM = "on the Model I address bus";
-static const char USE_DATA[] PROGMEM = "on the Model I data bus";
-static const char USE_EDGE_39[] PROGMEM = "wired to edge pin 39 of the Model I";
-static const char USE_BUZZER[] PROGMEM = "the buzzer";
-static const char USE_DISPLAY[] PROGMEM = "used by the primary display";
-static const char USE_LED[] PROGMEM = "an LED";
-static const char USE_BUTTON[] PROGMEM = "a button";
-static const char USE_JOYSTICK[] PROGMEM = "the joystick";
-static const char USE_CASSETTE[] PROGMEM = "a cassette line";
-static const char USE_SD[] PROGMEM = "the SD card select";
-static const char USE_SPI[] PROGMEM = "on the SPI bus";
-static const char USE_NO_PIN[] PROGMEM = "not a pin of the board";
-static const char USE_SERIAL[] PROGMEM = "used by the Serial port";
-static const char USE_I2C[] PROGMEM = "on the I2C bus";
-static const char USE_TWICE[] PROGMEM = "given twice";
+// Why addDisplay() refuses a pin, as the log words it after "pin N is": the
+// texts one behind the other, each with its terminator, in the order of
+// PinUseText. A pin is refused by the number of its text, which is looked up
+// only for the log line, so that a sketch without a logger keeps no text.
+static const char PIN_USE_TEXTS[] PROGMEM =
+    "a Model I control signal\0"
+    "on the Model I address bus\0"
+    "on the Model I data bus\0"
+    "wired to edge pin 39 of the Model I\0"
+    "the buzzer\0"
+    "used by the primary display\0"
+    "an LED\0"
+    "a button\0"
+    "the joystick\0"
+    "a cassette line\0"
+    "the SD card select\0"
+    "on the SPI bus\0"
+    "not a pin of the board\0"
+    "used by the Serial port\0"
+    "on the I2C bus\0"
+    "given twice";
+
+// The number of each text of PIN_USE_TEXTS, and PIN_USE_FREE for a pin that
+// is free
+enum PinUseText : uint8_t
+{
+    PIN_USE_CONTROL,
+    PIN_USE_ADDRESS,
+    PIN_USE_DATA,
+    PIN_USE_EDGE_39,
+    PIN_USE_BUZZER,
+    PIN_USE_DISPLAY,
+    PIN_USE_LED,
+    PIN_USE_BUTTON,
+    PIN_USE_JOYSTICK,
+    PIN_USE_CASSETTE,
+    PIN_USE_SD,
+    PIN_USE_SPI,
+    PIN_USE_NO_PIN,
+    PIN_USE_SERIAL,
+    PIN_USE_I2C,
+    PIN_USE_TWICE,
+    PIN_USE_FREE
+};
+
+// The text of a PinUseText, which is not PIN_USE_FREE
+static const __FlashStringHelper *pinUseText(uint8_t use)
+{
+    const char *text = PIN_USE_TEXTS;
+    while (use-- > 0)
+    {
+        text += strlen_P(text) + 1u;
+    }
+    return (const __FlashStringHelper *)text;
+}
+
+// A run of pins that follow each other, and the PinUseText of what they are
+// used for: PinUse of utils.h with the number of a text in place of its
+// address, so that the table holds no address of a text
+struct PinRun
+{
+    uint8_t first; // First pin of the run
+    uint8_t last;  // Last pin of the run
+    uint8_t use;   // A PinUseText
+};
 
 // The pins a panel added with addDisplay() cannot have, kept in flash: the
 // Model 1 bus as port_config.h assigns it, what the shield itself has on a
@@ -150,40 +198,40 @@ static const char USE_TWICE[] PROGMEM = "given twice";
 // Mega, is not refused, though every SD mount makes it an output driven HIGH.
 // The pins of the Serial port and of the I2C bus are refused only while
 // those are switched on: see busPinUse().
-static const PinUse FIXED_PINS[] PROGMEM = {
-    {PIN_RAS_NUMBER, PIN_CAS_NUMBER, USE_CONTROL}, // RAS*, CAS*
-    {PIN_BUZZER, PIN_BUZZER, USE_BUZZER},
-    {PIN_TFT_DC, PIN_TFT_DC, USE_DISPLAY},
-    {PIN_TFT_CS, PIN_TFT_CS, USE_DISPLAY},
-    {PIN_LED_BLUE, PIN_LED_BLUE, USE_LED},
-    {PIN_LED_GREEN, PIN_LED_GREEN, USE_LED},
-    {PIN_LED_RED, PIN_LED_RED, USE_LED},
-    {PIN_ACTIVE_LED, PIN_ACTIVE_LED, USE_LED},
-    {PIN_OUT_NUMBER, PIN_MUX_NUMBER, USE_CONTROL}, // OUT*, WR*, MUX
-    {PIN_DETECT_5V_NUMBER, PIN_DETECT_5V_NUMBER, USE_EDGE_39},
-    {PIN_IN_NUMBER, PIN_RD_NUMBER, USE_CONTROL},         // IN*, RD*
-    {BUS_ADDR_FIRST_PIN, BUS_ADDR_LAST_PIN, USE_ADDRESS}, // Ports A and C
-    {PIN_TFT_RST, PIN_TFT_RST, USE_DISPLAY},
-    {PIN_JOYSTICK_BUTTON, PIN_JOYSTICK_BUTTON, USE_JOYSTICK},
-    {PIN_SELECT, PIN_SELECT, USE_BUTTON},
-    {PIN_MENU, PIN_MENU, USE_BUTTON},
-    {PIN_CR2, PIN_CR2, USE_CASSETTE},
-    {PIN_CR1, PIN_CR1, USE_CASSETTE},
-    {PIN_INT_ACK_NUMBER, PIN_INT_NUMBER, USE_CONTROL}, // INT_ACK*, SYS_RES*, WAIT*, TEST*, INT*
-    {PIN_SD_SELECT, PIN_SD_SELECT, USE_SD},
-    {MISO, MISO, USE_SPI},
-    {MOSI, MOSI, USE_SPI},
-    {SCK, SCK, USE_SPI},
-    {BUS_DATA_FIRST_PIN, BUS_DATA_LAST_PIN, USE_DATA}, // Port F
-    {PIN_LEFT, PIN_LEFT, USE_BUTTON},
-    {PIN_RIGHT, PIN_RIGHT, USE_BUTTON},
-    {PIN_DOWN, PIN_DOWN, USE_BUTTON},
-    {PIN_UP, PIN_UP, USE_BUTTON},
-    {PIN_JOYSTICK_X, PIN_JOYSTICK_X, USE_JOYSTICK},
-    {PIN_JOYSTICK_Y, PIN_JOYSTICK_Y, USE_JOYSTICK},
-    {PIN_CASS_IN, PIN_CASS_IN, USE_CASSETTE},
-    {PIN_CASS_OUT, PIN_CASS_OUT, USE_CASSETTE},
-    {NUM_DIGITAL_PINS, 127, USE_NO_PIN},
+static const PinRun FIXED_PINS[] PROGMEM = {
+    {PIN_RAS_NUMBER, PIN_CAS_NUMBER, PIN_USE_CONTROL}, // RAS*, CAS*
+    {PIN_BUZZER, PIN_BUZZER, PIN_USE_BUZZER},
+    {PIN_TFT_DC, PIN_TFT_DC, PIN_USE_DISPLAY},
+    {PIN_TFT_CS, PIN_TFT_CS, PIN_USE_DISPLAY},
+    {PIN_LED_BLUE, PIN_LED_BLUE, PIN_USE_LED},
+    {PIN_LED_GREEN, PIN_LED_GREEN, PIN_USE_LED},
+    {PIN_LED_RED, PIN_LED_RED, PIN_USE_LED},
+    {PIN_ACTIVE_LED, PIN_ACTIVE_LED, PIN_USE_LED},
+    {PIN_OUT_NUMBER, PIN_MUX_NUMBER, PIN_USE_CONTROL}, // OUT*, WR*, MUX
+    {PIN_DETECT_5V_NUMBER, PIN_DETECT_5V_NUMBER, PIN_USE_EDGE_39},
+    {PIN_IN_NUMBER, PIN_RD_NUMBER, PIN_USE_CONTROL},         // IN*, RD*
+    {BUS_ADDR_FIRST_PIN, BUS_ADDR_LAST_PIN, PIN_USE_ADDRESS}, // Ports A and C
+    {PIN_TFT_RST, PIN_TFT_RST, PIN_USE_DISPLAY},
+    {PIN_JOYSTICK_BUTTON, PIN_JOYSTICK_BUTTON, PIN_USE_JOYSTICK},
+    {PIN_SELECT, PIN_SELECT, PIN_USE_BUTTON},
+    {PIN_MENU, PIN_MENU, PIN_USE_BUTTON},
+    {PIN_CR2, PIN_CR2, PIN_USE_CASSETTE},
+    {PIN_CR1, PIN_CR1, PIN_USE_CASSETTE},
+    {PIN_INT_ACK_NUMBER, PIN_INT_NUMBER, PIN_USE_CONTROL}, // INT_ACK*, SYS_RES*, WAIT*, TEST*, INT*
+    {PIN_SD_SELECT, PIN_SD_SELECT, PIN_USE_SD},
+    {MISO, MISO, PIN_USE_SPI},
+    {MOSI, MOSI, PIN_USE_SPI},
+    {SCK, SCK, PIN_USE_SPI},
+    {BUS_DATA_FIRST_PIN, BUS_DATA_LAST_PIN, PIN_USE_DATA}, // Port F
+    {PIN_LEFT, PIN_LEFT, PIN_USE_BUTTON},
+    {PIN_RIGHT, PIN_RIGHT, PIN_USE_BUTTON},
+    {PIN_DOWN, PIN_DOWN, PIN_USE_BUTTON},
+    {PIN_UP, PIN_UP, PIN_USE_BUTTON},
+    {PIN_JOYSTICK_X, PIN_JOYSTICK_X, PIN_USE_JOYSTICK},
+    {PIN_JOYSTICK_Y, PIN_JOYSTICK_Y, PIN_USE_JOYSTICK},
+    {PIN_CASS_IN, PIN_CASS_IN, PIN_USE_CASSETTE},
+    {PIN_CASS_OUT, PIN_CASS_OUT, PIN_USE_CASSETTE},
+    {NUM_DIGITAL_PINS, 127, PIN_USE_NO_PIN},
 };
 
 constexpr uint8_t FIXED_PIN_COUNT = sizeof(FIXED_PINS) / sizeof(FIXED_PINS[0]);
@@ -197,40 +245,44 @@ static_assert(PIN_SYS_RES_NUMBER == PIN_INT_ACK_NUMBER + 1 && PIN_WAIT_NUMBER ==
                   PIN_TEST_NUMBER == PIN_INT_ACK_NUMBER + 3 && PIN_INT_NUMBER == PIN_INT_ACK_NUMBER + 4,
               "INT_ACK*, SYS_RES*, WAIT*, TEST* and INT* are no longer one run of FIXED_PINS");
 
-// What the Model 1 bus or the shield itself uses a pin for; nullptr for a pin
-// that is free and for one that is not connected
-static const char *fixedPinUse(int8_t pin)
+// What the Model 1 bus or the shield itself uses a pin for, as a PinUseText;
+// PIN_USE_FREE for a pin that is free and for a negative one, which is not
+// connected. The runs are tested as pinUseOf() tests those of a PinUse table.
+static uint8_t fixedPinUse(int8_t pin)
 {
-    for (uint8_t i = 0; i < FIXED_PIN_COUNT; i++)
+    if (pin >= 0)
     {
-        // One run at a time: the table as a whole stays in flash
-        PinUse run;
-        memcpy_P(&run, &FIXED_PINS[i], sizeof(run));
-
-        const char *use = pinUseOf(pin, &run, 1);
-        if (use != nullptr)
+        for (uint8_t i = 0; i < FIXED_PIN_COUNT; i++)
         {
-            return use;
+            // One run at a time: the table as a whole stays in flash
+            PinRun run;
+            memcpy_P(&run, &FIXED_PINS[i], sizeof(run));
+
+            if ((uint8_t)pin >= run.first && (uint8_t)pin <= run.last)
+            {
+                return run.use;
+            }
         }
     }
 
-    return nullptr;
+    return PIN_USE_FREE;
 }
 
 // What the Serial port or the I2C bus uses a pin for while it is switched on:
 // pins 0 and 1 while USART0 transmits or receives, pins 20 and 21 (SDA, SCL)
-// while the TWI is enabled; nullptr for every other pin and while they are off
-static const char *busPinUse(int8_t pin)
+// while the TWI is enabled, as a PinUseText; PIN_USE_FREE for every other pin
+// and while they are off
+static uint8_t busPinUse(int8_t pin)
 {
     if ((pin == 0 || pin == 1) && (UCSR0B & ((1 << TXEN0) | (1 << RXEN0))) != 0)
     {
-        return USE_SERIAL;
+        return PIN_USE_SERIAL;
     }
     if ((pin == 20 || pin == 21) && (TWCR & (1 << TWEN)) != 0)
     {
-        return USE_I2C;
+        return PIN_USE_I2C;
     }
-    return nullptr;
+    return PIN_USE_FREE;
 }
 
 // What getGFX() hands out while there is no display: a surface of 0 by 0
@@ -852,12 +904,12 @@ bool M1ShieldClass::addDisplay(DisplayRenderTarget &target, int8_t cs, int8_t dc
     // initializes again. A pin given as -1 is not connected and not driven.
     const int8_t pins[] = {cs, dc, rst};
     int8_t pin = -1;
-    const char *use = nullptr;
-    for (uint8_t i = 0; i < sizeof(pins) && use == nullptr; i++)
+    uint8_t use = PIN_USE_FREE;
+    for (uint8_t i = 0; i < sizeof(pins) && use == PIN_USE_FREE; i++)
     {
         pin = pins[i];
         use = fixedPinUse(pin);
-        if (use == nullptr)
+        if (use == PIN_USE_FREE)
         {
             use = busPinUse(pin);
         }
@@ -866,18 +918,23 @@ bool M1ShieldClass::addDisplay(DisplayRenderTarget &target, int8_t cs, int8_t dc
     // One pin for two lines would select or reset the panel with its own
     // traffic. Each pin is compared with the ones before it; -1 may stand for
     // any number of lines.
-    for (uint8_t i = 1; i < sizeof(pins) && use == nullptr; i++)
+    for (uint8_t i = 1; i < sizeof(pins) && use == PIN_USE_FREE; i++)
     {
         pin = pins[i];
         if (pin >= 0 && (pin == pins[0] || pin == pins[i - 1]))
         {
-            use = USE_TWICE;
+            use = PIN_USE_TWICE;
         }
     }
 
-    if (use != nullptr)
+    // The text of the use is looked up only for the line: without a logger
+    // the texts are not linked
+    if (use != PIN_USE_FREE)
     {
-        ILogger::logErrF(_logger, F("M1Shield: addDisplay(): display '%s' not added; pin %d is %S"), target.getName(), pin, use);
+        if (ILogger::isSet(_logger))
+        {
+            _logger->errF(F("M1Shield: addDisplay(): display '%s' not added; pin %d is %S"), target.getName(), pin, pinUseText(use));
+        }
         return false;
     }
 

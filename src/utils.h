@@ -192,7 +192,10 @@ enum PageWaitStep : uint8_t
 
 PageWaitStep pageWaitStep(bool usesTimeout, bool usesButtons, bool paused, uint32_t elapsedMs, uint16_t timeoutMs, bool left, bool right, bool other); // Next step of a waiting page, from what its paging mode listens to, the time it has waited and the buttons pressed
 
-// A run of pins that follow each other, and what they are used for
+// A run of pins that follow each other, and what they are used for.
+// M1Shield.addDisplay() tests its pins by the rule of pinUseOf() in a table of
+// its own, which holds the number of a text in place of its address, so that
+// a sketch without a logger keeps none of the texts.
 struct PinUse
 {
     uint8_t first;   // First pin of the run
