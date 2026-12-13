@@ -1357,11 +1357,12 @@ bool Model1Class::activateTestSignal()
     // device, or the Model I is off; a CPU held in a wait state does not give
     // up the bus. The bus is taken all the same. A line that reads low is read
     // again once its pull-up has had the time to lift it, so that a short wait
-    // state does not count. Read only when there is a logger to tell, and
+    // state does not count. Read only when there is a logger that takes the
+    // warning, so that a muted or filtering logger does not use it up, and
     // through pinRead(), which is expanded in place: more calls of
     // Model1LowLevel::readTEST() would make it a function, also in the
     // read-back of the take.
-    if (ILogger::isSet(_logger) && !(_warningFlags & TEST_WARNING_LINE_LOW))
+    if (ILogger::accepts(_logger, ILogger::LOGGER_LEVEL_WARN) && !(_warningFlags & TEST_WARNING_LINE_LOW))
     {
         bool testLow = pinRead(TEST) == LOW;
         bool waitLow = pinRead(WAIT) == LOW;
@@ -1381,7 +1382,7 @@ bool Model1Class::activateTestSignal()
 
     // Said before the bus is taken, so that the line does not add to the time
     // without refresh
-    if (_timer == -1 && ILogger::isSet(_logger) && !(_warningFlags & TEST_WARNING_UNREFRESHED))
+    if (_timer == -1 && ILogger::accepts(_logger, ILogger::LOGGER_LEVEL_WARN) && !(_warningFlags & TEST_WARNING_UNREFRESHED))
     {
         _warningFlags |= TEST_WARNING_UNREFRESHED;
         _logger->warnF(F("Model1: activateTestSignal(): no memory refresh, so dynamic RAM loses its contents while TEST* is held; begin(1) or begin(2) selects a refresh timer"));
@@ -1389,7 +1390,7 @@ bool Model1Class::activateTestSignal()
 
     // A low DETECT_5V line does not refuse the bus: the pin is not wired to
     // edge pin 39 on every setup, and not every Model 1 supplies +5V there
-    if (ILogger::isSet(_logger) && !(_warningFlags & TEST_WARNING_UNPOWERED) && !isPowered())
+    if (ILogger::accepts(_logger, ILogger::LOGGER_LEVEL_WARN) && !(_warningFlags & TEST_WARNING_UNPOWERED) && !isPowered())
     {
         _warningFlags |= TEST_WARNING_UNPOWERED;
         _logger->warnF(F("Model1: activateTestSignal(): DETECT_5V (pin 17) reads low, so the Model I appears to be off, unless pin 17 is not wired to edge pin 39 or this Model I has no +5V there; TEST* is activated anyway"));

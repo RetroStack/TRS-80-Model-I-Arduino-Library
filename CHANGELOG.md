@@ -333,6 +333,16 @@ date and title.
   `addTextExtension()` returned `true` and logged nothing. The extensions
   are now moved, which allocates nothing; an extension that finds no
   memory is not added, with its warning, as before. Sizes are unchanged.
+- **Model1:** the three warnings that `activateTestSignal()` gives once
+  after each `begin()` (no memory refresh, pin 17 reads low, TEST* or
+  WAIT* reads low on its pull-up) were used up by a logger that was set
+  but muted, or whose minimum level was above warnings: the call read the
+  lines and set the warning's bit, and the logger dropped the line, so a
+  sketch that muted its logger while it started never heard them in that
+  run. They are now read and spent only for a logger that takes warnings,
+  as `ILogger::accepts()` asks. Sketches without a logger are unchanged;
+  those with a logger on `Model1` grow by 18 to 22 bytes of flash. Bench
+  check owed.
 
 ### Added
 

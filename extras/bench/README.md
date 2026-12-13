@@ -859,3 +859,11 @@ A change of 2.2.0 that alters what the Arduino does on the bus, or that states s
 - **Expected:** Each panel is black within a moment of `begin(provider)`, with no noise after the cold start and no frozen picture of the run before the reset, until the first screen draws; ROMDumper's panel stays black. The added panel turns black when it is added, and shows the screen with the next pass. Note how much longer the start takes on the TFT (about 150 ms expected) and on the OLED.
 - **Source:** `DisplayRenderTarget::begin()` in `src/DisplayRenderTarget.cpp`, which `M1ShieldClass::_initPanel()` in `src/M1Shield.cpp` calls. The host test checks the fill and the push after the panel is created; what a panel shows between power-up and that push, and the time the fill takes, were not seen on a board.
 - **Result:**
+
+### A muted logger does not use up the warnings of `activateTestSignal()`
+
+- **Commit:** `fix(model1): activateTestSignal() spends its once-per-begin warnings only on a logger that takes them`
+- **Set-up:** The shield without a Model I on J1, with J1 pin 40 (edge pin 39, DETECT_5V) and J1 pin 34 (edge pin 33, WAIT*) each to ground through 10 kOhm, and Serial Monitor at 115200 baud. A sketch with a `SerialLogger` given to `Model1` that calls `Model1.begin()` (no refresh timer), then `logger.mute()`, `Model1.activateTestSignal()` and `Model1.deactivateTestSignal()`, then `logger.unmute()`, `Model1.activateTestSignal()` and `Model1.deactivateTestSignal()`, and a third take and release after that. A second run with `logger.setMinimumLevel(ILogger::LOGGER_LEVEL_ERROR)` in place of `mute()` and `logger.setMinimumLevel(ILogger::LOGGER_LEVEL_INFO)` in place of `unmute()`.
+- **Expected:** In both runs `begin()` warns of WAIT* as before, the first take logs nothing, and the second logs the three warnings of `activateTestSignal()` once each: `read low on the pull-up: WAIT*`, `no memory refresh` and `DETECT_5V (pin 17) reads low`; the third take logs none of them. Before this change the second take logged none either, as the first had used them up.
+- **Source:** `Model1Class::activateTestSignal()` in `src/Model1.cpp`, which asks `ILogger::accepts()` for a warning before it reads the lines and sets the warning's bit. The objdump of the take from `_setTestSignal(true)` on is unchanged; the sketch was not run on a board.
+- **Result:**
