@@ -217,9 +217,6 @@ void ButtonScreen::_drawFooter()
 
     Adafruit_GFX &gfx = M1Shield.getGFX();
 
-    // Clear footer background
-    gfx.fillRect(0, bar.footerY, screenWidth, bar.footerHeight, M1Shield.convertColor(UI_COLOR_BUTTON_BG));
-
     // The buttons this target has room for, from a window that holds the
     // selected one. A target that fits as many as the primary shows the
     // window the primary has.
@@ -227,11 +224,18 @@ void ButtonScreen::_drawFooter()
     ListWindow window = _getButtonWindow(bar.maxVisible);
     uint8_t itemsToShow = window.itemCount;
 
-    if (itemsToShow == 0)
-        return;
-
     // Calculate item width (equal distribution)
     bar.itemWidth = screenWidth / bar.maxVisible;
+
+    // Each button fills its own cell, so only the part of the bar that no
+    // cell covers is cleared here, the whole bar where there is no button.
+    // The whole bar painted first would blank every button for a moment on
+    // a panel that shows what is drawn at once.
+    const uint16_t covered = itemsToShow * bar.itemWidth;
+    gfx.fillRect(covered, bar.footerY, screenWidth - covered, bar.footerHeight, M1Shield.convertColor(UI_COLOR_BUTTON_BG));
+
+    if (itemsToShow == 0)
+        return;
 
     bar.isSmall = isSmallDisplay();
     bar.textSize = bar.isSmall ? 1 : 2;

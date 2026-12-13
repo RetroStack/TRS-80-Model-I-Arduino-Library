@@ -615,6 +615,42 @@ static std::string goTo(FileBrowser *browser, const char *path)
     return entered(browser->navigateToDirectory(path), browser);
 }
 
+// A redraw of the bar paints each button once, in its own cell, and clears
+// only the part of the bar no cell covers: the whole bar painted first would
+// blank every button for a moment on a panel that shows what is drawn at once
+static void testButtonBarFills()
+{
+    printf("the fills of a row of buttons\n");
+
+    static const char *const BUTTONS[] = {"Zero", "One", "Two", "Three", "Four"};
+    startShield("A", 320, 240);
+    ButtonProbe *buttons = new ButtonProbe("Buttons");
+    buttons->setButtonItems(BUTTONS, 5);
+    M1Shield.setScreen(buttons);
+    takeCalls();
+    press(FAKE_PIN_RIGHT);
+    std::string calls = takeCalls();
+    CHECK(calls.find("A fillRect 0 202 320 26 ") == std::string::npos, "a step of the selection does not paint the whole bar first");
+    CHECK(countOf(calls, "A fillRect 106 202 106 26 FFE0\n") == 1 && countOf(calls, " 202 106 26 ") == 3, "each of the three cells is filled once, the selected one in yellow");
+    CHECK(calls.find("A fillRect 318 202 2 26 0000\n") != std::string::npos, "and the 2 pixels right of the third cell are cleared");
+
+    // Two buttons in cells of a third of the bar
+    static const char *const TWO[] = {"Zero", "One"};
+    buttons->setButtonItems(TWO, 2);
+    takeCalls();
+    buttons->refreshButtons();
+    calls = takeCalls();
+    CHECK(calls.find("A fillRect 0 202 320 26 ") == std::string::npos && calls.find("A fillRect 212 202 108 26 0000\n") != std::string::npos,
+          "two buttons on 320 pixels leave the 108 pixels right of their cells, which alone are cleared");
+
+    buttons->clearButtonItems();
+    takeCalls();
+    buttons->refreshButtons();
+    CHECK(takeCalls().find("A fillRect 0 202 320 26 0000\n") != std::string::npos, "a bar without buttons is cleared whole");
+
+    M1Shield.setScreen(new BlankScreen());
+}
+
 static void testBrowserRoot()
 {
     printf("a file browser that is confined to a folder\n");
@@ -1700,6 +1736,7 @@ void testScreenLists()
     testMenuValues();
     testDisabledLook();
     testButtonSelection();
+    testButtonBarFills();
     testBrowserRoot();
     testBrowserFilePath();
     testBrowserCard();

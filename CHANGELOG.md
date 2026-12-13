@@ -240,6 +240,15 @@ date and title.
   handles it before it calls `MenuScreen::actionTaken()`, as `FileBrowser`
   does for its retry, so the browser, which has no rows under an error,
   works as before. Sketches with a menu grow by 36 to 42 bytes of flash.
+- **ButtonScreen:** every redraw of the bar, at each LEFT and RIGHT and
+  each `refreshButtons()`, first painted the whole bar black and then each
+  button in its cell, so on a TFT, which shows what is drawn at once, the
+  selected yellow button and a gray disabled one went black for a moment:
+  twice a second in the Debug mode of `ComprehensiveButtonScreen`. The bar
+  now clears only the part no cell covers, 2 pixels on a 320-pixel panel
+  and the whole bar where there is no button, and each button is painted
+  once. A label is still drawn again over its cleared cell. Sketches with
+  a `ButtonScreen` grow by 16 bytes of flash.
 
 ### Added
 
