@@ -471,7 +471,7 @@ void ContentScreen::_drawPrimaryContent()
         {
             _drawMessage((const char *)_errorMessage, true);
         }
-        _drawErrorHints(_footerHints, false);
+        _drawMessageHints(_footerHints, false);
     }
     else
     {
@@ -479,12 +479,14 @@ void ContentScreen::_drawPrimaryContent()
     }
 }
 
-// Draw the hints that leave an error state on a target without a footer,
-// where no footer shows them: compact, centered, one line under the message
-// of the error, where the content area has room for it
-void ContentScreen::_drawErrorHints(UIHintSet hints, bool clear)
+// Draw hints on a target without a footer, where no footer shows them:
+// compact, centered, one line under a message drawn in place of the content,
+// where the content area has room for it. Those that leave an error state
+// stand under its message, and BinaryFileViewer's under the note of an empty
+// file, which SELECT reads again.
+void ContentScreen::_drawMessageHints(UIHintSet hints, bool clear)
 {
-    if (!isActive() || _errorMessage == nullptr || _getFooterHeight() != 0)
+    if (!isActive() || _getFooterHeight() != 0)
         return;
 
     const uint16_t top = _getContentTop();
@@ -546,8 +548,8 @@ static uint8_t hintLineCount(UIHintSet hints, char *text, uint8_t size)
 // out whole, the one that helps least first. With clear the lines of the
 // region are cleared first, also where no hint fits. Nothing is drawn where
 // the first line would end below the content area, whose last row is above
-// areaEnd. The hint line under an error message and FileBrowser's under an
-// empty top folder are drawn here.
+// areaEnd. The hint line under a message drawn in place of the content and
+// FileBrowser's under an empty top folder are drawn here.
 void ContentScreen::_drawHintLine(UIHintSet hints, uint16_t x, uint16_t y, uint16_t width, uint16_t areaEnd, bool centered, bool clear)
 {
     // Rows of a panel, far from the end of 16 bits
@@ -1014,9 +1016,9 @@ void ContentScreen::_drawFooterHints(UIHintSet hints)
     // they are drawn again when these are others.
     if (_getFooterHeight() == 0)
     {
-        if (isChanged)
+        if (isChanged && _errorMessage != nullptr)
         {
-            _drawErrorHints(hints, true);
+            _drawMessageHints(hints, true);
         }
         return;
     }

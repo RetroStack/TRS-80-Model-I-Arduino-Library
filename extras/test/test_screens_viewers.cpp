@@ -1171,6 +1171,64 @@ static void testSmallErrorHints()
     loadCard();
 }
 
+// The note of an empty file in a hex viewer, which is no error, on a display
+// without a footer: the hints stand one line under it, as under an error,
+// since SELECT reads the file again there, and follow a back screen set
+// while it shows; a large display keeps them in its footer alone
+static void testHexEmptyHints()
+{
+    printf("the hints under an empty hex file on a display without a footer\n");
+
+    static const struct
+    {
+        uint16_t width;
+        uint16_t height;
+        bool monochrome;
+        int line; // Row of the line under the note
+    } PANELS[] = {{128, 64, true, 42}, {160, 128, false, 74}};
+    for (const auto &panel : PANELS)
+    {
+        const std::string size = std::to_string(panel.width) + "x" + std::to_string(panel.height) + ": ";
+        const std::string row = std::to_string(panel.line) + " ";
+        startShield("A", panel.width, panel.height, panel.monochrome);
+        loadCard();
+        fakeCard().addFile("/EMPTY.BIN", "");
+
+        BinaryFileViewer *hex = new BinaryFileViewer("/EMPTY.BIN");
+        hex->setBackScreen([](void *) -> Screen * { return nullptr; });
+        M1Shield.setScreen(hex);
+        takeCalls();
+        hex->refresh();
+        checkText(linesFrom(panel.line), row + "[M]Back [S]Retry", (size + "an empty file has [M]Back and [S]Retry under its note").c_str());
+
+        hex = new BinaryFileViewer("/EMPTY.BIN");
+        M1Shield.setScreen(hex);
+        takeCalls();
+        hex->refresh();
+        checkText(linesFrom(panel.line), row + "[S]Retry", (size + "without a back screen SELECT, which reads it again, stands alone").c_str());
+
+        takeCalls();
+        hex->setBackScreen([](void *) -> Screen * { return nullptr; });
+        checkText(linesFrom(panel.line), row + "[M]Back [S]Retry", (size + "a back screen set while the note shows joins the line at once").c_str());
+
+        fakeCard().find("/EMPTY.BIN")->bytes = std::string(20, 'A');
+        takeCalls();
+        press(FAKE_PIN_SELECT);
+        CHECK(!holds(linesFrom(panel.line), "Retry"), (size + "once SELECT has read the bytes no hint stands under the page").c_str());
+    }
+
+    startShield("A", 320, 240);
+    loadCard();
+    fakeCard().addFile("/EMPTY.BIN", "");
+    BinaryFileViewer *hex = new BinaryFileViewer("/EMPTY.BIN");
+    M1Shield.setScreen(hex);
+    takeCalls();
+    hex->refresh();
+    CHECK(!holds(takeTextsOf(0, FOOTER_TOP), "Retry"), "a display with a footer draws no hint under the note");
+    checkText(hints(hex), "[S] Retry", "its footer names SELECT");
+    loadCard();
+}
+
 void testScreenViewers()
 {
     testTextFollow();
@@ -1189,6 +1247,7 @@ void testScreenViewers()
     testHexRefresh();
     testHexSelectRetry();
     testSmallErrorHints();
+    testHexEmptyHints();
     testHexTextSize();
     testStickDiagonal();
     testFileLogs();

@@ -336,13 +336,21 @@ date and title.
 
 ### Added
 
+- **BinaryFileViewer:** a small display, which has no footer, shows the
+  hints of an empty file, `[S]Retry` and `[M]Back` where a back screen is
+  set, on the line under the note that says the file is empty, as under an
+  error, and the line follows a back screen set while the note shows. It
+  showed no hint there, although SELECT reads the file again. The hex
+  viewer examples take 78 bytes more flash, the file browser examples 84,
+  other screen sketches 2 bytes less.
+
 ### Changed
 
 - **Screens:** the line of hints under an error message and the one under
   an empty top folder of a `FileBrowser`, both on a display without a
   footer, are drawn by one private helper of `ContentScreen`, and the size
-  of a message's text is chosen in one place, where `_drawErrorHints()`
-  repeated `_drawMessage()`'s rule. Nothing drawn changes. Screen sketches
+  of a message's text is chosen in one place, where the line under an
+  error repeated `_drawMessage()`'s rule. Nothing drawn changes. Screen sketches
   take 4 to 14 bytes less flash, the two `FileBrowser` examples 46.
 
 ### Docs

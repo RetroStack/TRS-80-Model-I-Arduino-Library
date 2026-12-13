@@ -36,6 +36,7 @@ struct ListPosition
 class ContentScreen : public Screen
 {
     friend class FileBrowser; // Calls _drawHintLine() and compares its hints with _footerHints
+    friend class BinaryFileViewer; // Calls _drawMessageHints() under the note of an empty file and compares its hints with _footerHints
 
 public:
     // Where the menu button goes back to: a factory, not a screen pointer, because setScreen() deletes the current screen before it opens the next.
@@ -105,7 +106,7 @@ private:
     void _drawFittedText(const char *text, bool inFlash, uint16_t x0, uint16_t y, uint16_t availableWidth,
                          uint8_t charWidth, bool centered);                            // _drawTruncatedText() of a text in RAM or, with inFlash, in flash
     void _drawMessage(const char *message, bool inFlash);                              // _drawContentMessage() of a text in RAM or, with inFlash, in flash
-    void _drawErrorHints(UIHintSet hints, bool clear);                                 // On a target without a footer, the hints that leave an error state, one line under its message, compact; with clear, over a cleared line
+    void _drawMessageHints(UIHintSet hints, bool clear);                               // On a target without a footer, hints one line under a message drawn in place of the content, compact, as those that leave an error state; with clear, over a cleared line
     void _drawHintLine(UIHintSet hints, uint16_t x, uint16_t y, uint16_t width, uint16_t areaEnd, bool centered, bool clear); // On a display without a footer, hints in their compact form on the line at y of a region of the primary content area, which ends above row areaEnd: centered in it or from its left edge, whole hints only, the rest on a second line where the area has room and no notification covers it, those that help least left out where the lines do not hold them all; with clear, over cleared lines; nothing where the first line ends below the area
     uint8_t _getMessageTextSize() const;                                               // Text size of a message drawn in place of the content: 2, and 1 on a small display
     ListPosition _getHeaderListPosition() const;                                       // List position the header shows on the display being drawn: that of the screen, or none while an error takes the place of the content

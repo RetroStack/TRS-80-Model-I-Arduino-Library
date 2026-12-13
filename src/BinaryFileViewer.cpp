@@ -227,10 +227,17 @@ UIHintSet BinaryFileViewer::_getViewerHints() const
     return binaryViewerHints(hasBackScreen(), getTotalPages() > 1 || _currentOffset > 0 || _hasErrorState(), _canRetry());
 }
 
-// Draw the footer with the hints for the file and the offset as they are now
+// Draw the footer with the hints for the file and the offset as they are now.
+// On a target without a footer the line under the note of an empty file shows
+// them, and follows when they change, as the line under an error does.
 void BinaryFileViewer::_drawFooter()
 {
+    const UIHintSet shownHints = _footerHints;
     _drawFooterHints(_getViewerHints());
+    if (_footerHints != shownHints && _pageBuffer != nullptr && _fileSize == 0)
+    {
+        _drawMessageHints(_footerHints, true);
+    }
 }
 
 // Display methods
@@ -242,9 +249,13 @@ void BinaryFileViewer::_drawContent()
     // Before a page is read, which is when open() draws the first frame, the
     // card is being read; a file without bytes has no page. Either is said in
     // place of the page, where an error would stand, as the text viewer does.
+    // On a target without a footer the hints stand under the note, as under
+    // an error: SELECT reads an empty file again, and while the card is read
+    // there are none.
     if (_pageBuffer == nullptr || _fileSize == 0)
     {
         _drawContentMessage(uiText((_pageBuffer == nullptr) ? UI_TEXT_LOADING : UI_TEXT_FILE_EMPTY));
+        _drawMessageHints(_getViewerHints(), false);
         return;
     }
 
