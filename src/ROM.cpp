@@ -114,8 +114,10 @@ const __FlashStringHelper *ROM::identifyROM() const
     }
     else if (!name)
     {
-        // The checksums are what there is to report of a ROM set that is not in the table
-        ILogger::logWarnF(getLogger(), F("ROM: identifyROM(): no known ROM set has the checksums A=0x%04X B=0x%04X C=0x%04X D=0x%04X; send them in a hardware report on GitHub to have the set named"), a, b, c, d);
+        // The checksums are what there is to report of a ROM set that is not
+        // in the table. A bus line that does not connect gives stable
+        // checksums of a set that is not in it, so the contacts come first.
+        ILogger::logWarnF(getLogger(), F("ROM: identifyROM(): no known ROM set has the checksums A=0x%04X B=0x%04X C=0x%04X D=0x%04X; clean the edge connector and read again, then send them in a hardware report on GitHub"), a, b, c, d);
     }
 
     return (const __FlashStringHelper *)name;

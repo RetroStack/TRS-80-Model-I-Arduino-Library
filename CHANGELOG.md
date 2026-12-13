@@ -416,6 +416,16 @@ date and title.
   are. Sketches without a logger are unchanged; one with a logger that
   plays songs grows by about 18 to 30 bytes of flash for each of the two
   functions it calls.
+- **ROM:** the warning of `identifyROM()` for a set that is not in its
+  table sent the checksums straight to a hardware report, though a bus
+  line that does not connect gives the same warning on a Model I whose
+  ROMs are in the table. It now ends `clean the edge connector and read
+  again, then send them in a hardware report on GitHub`. Troubleshooting
+  gets step 12 for the line, with the order of checks: clean and seat the
+  connector first, as a stuck or open address line reads the same on
+  every run, then ComprehensiveROM's Integrity check and ComprehensiveRAM;
+  the hardware report form asks which of them were done. Sketches with a
+  logger that call `identifyROM()` take 24 bytes more flash for the text.
 
 ### Docs
 

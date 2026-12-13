@@ -103,7 +103,7 @@ Displaying ROM A contents:
 0FE0: NN NN NN ... NN  |cccccccccccccccccccccccccccccccc|
 ```
 
-A ROM set that is not in the table prints `System identification: Unknown/Custom`, after a `[WARN]` line of the logger with the four checksums, which asks for them in a hardware report on GitHub. When ROM A reads the same byte at every address, the `[WARN]` line asks instead whether the Model I is on and the shield seated.
+A ROM set that is not in the table prints `System identification: Unknown/Custom`, after a `[WARN]` line of the logger with the four checksums, which asks you to clean the edge connector and read again, then to send them in a hardware report on GitHub: a bus line that does not connect gives the same line, and the Integrity check above tells only one that comes and goes ([Troubleshooting](../../../../docs/Troubleshooting.md#the-model-i-does-not-answer-or-crashes), step 12). When ROM A reads the same byte at every address, the `[WARN]` line asks instead whether the Model I is on and the shield seated.
 
 ## See Also
 

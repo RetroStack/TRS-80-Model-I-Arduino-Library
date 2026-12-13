@@ -53,7 +53,7 @@ body:
     id: rom
     attributes:
       label: SimpleROM output
-      description: What the SimpleROM example prints on the Serial Monitor at 115200 baud, the name of the ROM set and the checksum of each ROM, and what the ROMs are, as far as you know. A sketch with a logger on `Model1` logs the four checksums of a set that `identifyROM()` does not know, and asks for them in a hardware report.
+      description: What the SimpleROM example prints on the Serial Monitor at 115200 baud, the name of the ROM set and the checksum of each ROM, and what the ROMs are, as far as you know. A sketch with a logger on `Model1` logs the four checksums of a set that `identifyROM()` does not know, and asks for them in a hardware report. For such a set, say whether the edge connector was cleaned and seated again before the reading, add the Integrity check lines of ComprehensiveROM, and say whether ComprehensiveRAM ran without errors (docs/Troubleshooting.md, The Model I Does Not Answer or Crashes, step 12).
       render: text
   - type: textarea
     id: bench-check
