@@ -849,6 +849,86 @@ static void testAutoForwardNowhere()
     takeEvents();
 }
 
+// A console that counts the MENU inputs it is given and notes the time its
+// _executeOnce() runs at. One that handles MENU itself keeps it, as a status
+// page does, and passes every other input on to ConsoleScreen.
+class AutoForwardProbe : public ConsoleScreen
+{
+public:
+    bool handlesMenu = false;     // Whether MENU stops here
+    unsigned menus = 0;           // The MENU inputs that reached actionTaken()
+    unsigned long executedAt = 1; // What millis() read in _executeOnce()
+
+    Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override
+    {
+        if ((action & BUTTON_MENU) != 0)
+        {
+            menus++;
+            if (handlesMenu)
+            {
+                return nullptr;
+            }
+        }
+        return ConsoleScreen::actionTaken(action, offsetX, offsetY);
+    }
+
+protected:
+    void _executeOnce() override { executedAt = millis(); }
+};
+
+// An auto-forward is over once its call to actionTaken() has returned, also
+// where a subclass handles MENU itself, and it is not lost when _executeOnce()
+// returns as millis() reads 0
+static void testAutoForwardEnds()
+{
+    printf("auto-forward handled by a subclass, and at millis() 0\n");
+
+    static KeptLines &log = *new KeptLines;
+    startShield("A", 320, 240);
+
+    // A status page without a back screen
+    AutoForwardProbe *console = new AutoForwardProbe();
+    console->handlesMenu = true;
+    console->setLogger(log);
+    console->setAutoForward(true, 1000);
+    M1Shield.setScreen(console);
+    waitNoting(1200);
+    CHECK(console->menus == 1 && M1Shield.getScreen() == console, "the auto-forward reaches a subclass that handles MENU itself, which stays on the console");
+    log.lines.clear();
+    press(FAKE_PIN_RIGHT);
+    CHECK(log.lines.find("leads nowhere") == std::string::npos, "RIGHT pressed afterwards is not taken for the auto-forward: no warning that it leads nowhere");
+
+    // Switched on again after its first auto-forward, a press cancels it
+    console = new AutoForwardProbe();
+    console->handlesMenu = true;
+    console->setLogger(log);
+    console->setAutoForward(true, 1000);
+    M1Shield.setScreen(console);
+    waitNoting(1200);
+    console->setAutoForward(true, 1000);
+    waitNoting(300);
+    press(FAKE_PIN_SELECT);
+    CHECK(console->getProgressValue() == 0, "switched on again, its countdown is cancelled by a press of SELECT: the bar is empty");
+    waitNoting(2000);
+    CHECK(console->menus == 1, "and the console does not go ahead a second time");
+
+    // _executeOnce() runs 100 ms after the console opened, here as millis()
+    // passes from its highest value to 0
+    console = new AutoForwardProbe();
+    console->setBackScreen(notingFactory);
+    console->setAutoForward(true, 1000);
+    fakeBoard().now = 0UL - 100;
+    M1Shield.setScreen(console);
+    takeEvents();
+    const std::string early = waitNoting(1000);
+    CHECK(console->executedAt == 0, "_executeOnce() ran as millis() read 0");
+    CHECK(early.empty() && waitNoting(200) == "forward", "an auto-forward whose _executeOnce() returns as millis() reads 0 goes ahead when its delay has run, not before");
+
+    log.mute();
+    M1Shield.setScreen(new BlankScreen());
+    takeEvents();
+}
+
 // A probe that hands out the mapping of the buttons of a confirmation
 class DialogProbe : public ProbeScreen
 {
@@ -2015,6 +2095,7 @@ void testScreenFlow()
     testLoggerReplayLogged();
     testAutoForwardStart();
     testAutoForwardNowhere();
+    testAutoForwardEnds();
     testAlert();
     testConfirm();
     testConfirmStick();

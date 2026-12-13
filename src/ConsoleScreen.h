@@ -51,8 +51,8 @@ private:
     // Auto-forward functionality
     bool _autoForwardEnabled;               // Whether auto-forward is enabled
     unsigned long _autoForwardDelayMs;      // Delay in milliseconds before auto-forward triggers
-    unsigned long _executeOnceCompleteTime; // Timestamp when _executeOnce() completed
-    bool _autoForwardTriggered;             // Flag indicating auto-forward should activate
+    unsigned long _executeOnceCompleteTime; // Time the pending auto-forward counts its delay from; 0 while none is pending
+    bool _autoForwardTriggered;             // True only while the auto-forward's call to actionTaken() runs
     uint8_t _countdownBar;                  // Progress value this console gave the bar to count the auto-forward delay down; 0 while it shows none
 
     // Auto-paging management

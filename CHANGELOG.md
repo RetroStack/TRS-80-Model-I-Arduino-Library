@@ -211,6 +211,16 @@ date and title.
   a file whose byte cannot be read is opened through `SDCard.open()` as one
   that does not open: `No SD card` shows. Sketches with a `TextFileViewer`
   grow by 40 to 42 bytes of flash. Bench check owed.
+- **ConsoleScreen:** an auto-forward that a subclass's `actionTaken()`
+  handled as Menu itself, without passing it on, stayed marked as running,
+  so the next input the subclass passed on was taken for it: it logged that
+  the auto-forward leads nowhere, did not cancel a delay that
+  `setAutoForward(true)` had started again, and did not turn a waiting
+  page. The mark now ends when the call returns. An auto-forward was also
+  lost for good when `_executeOnce()` returned in the millisecond `millis()`
+  read 0, once in 49.7 days, and one switched on in that millisecond went
+  ahead at once; its delay now counts from that millisecond or the one
+  before. Sketches with a console grow by 10 to 18 bytes of flash.
 
 ### Added
 

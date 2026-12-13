@@ -20,6 +20,14 @@
 // Default console settings (text metrics and colors come from UITheme.h)
 constexpr uint8_t DEFAULT_TAB_SIZE = 4;
 
+// The time an auto-forward counts its delay from: now or the millisecond
+// before, whichever is odd. 0 stands for none pending, and a time ahead of
+// millis() would count as long past.
+static unsigned long autoForwardStart()
+{
+    return (millis() - 1) | 1;
+}
+
 // Constructor - initialize console with default settings
 ConsoleScreen::ConsoleScreen() : ContentScreen(),
                                  _cursor{0, 0, false},              // The cursor at the top left
@@ -120,7 +128,7 @@ void ConsoleScreen::loop()
     {
         _executeOnce();
         _hasExecutedOnce = true;
-        _executeOnceCompleteTime = millis(); // Capture completion timestamp for auto-forward
+        _executeOnceCompleteTime = autoForwardStart();
     }
 
     // Menu ended a page wait on its way back, inside a print() that has
@@ -145,12 +153,16 @@ void ConsoleScreen::loop()
         const unsigned long waited = millis() - _executeOnceCompleteTime;
         if (waited >= _autoForwardDelayMs)
         {
-            // Set flag and trigger auto-forward by calling actionTaken with BUTTON_MENU
+            // The auto-forward is a call of actionTaken(BUTTON_MENU), which
+            // the flag marks as no input of the user for as long as it runs.
+            // An input after it is the user's, also where a subclass handled
+            // MENU itself and did not pass it on, or Menu ended a page wait
+            // in that call.
             _autoForwardTriggered = true;
             _executeOnceCompleteTime = 0; // Prevent repeated triggering
-
-            // Call actionTaken and handle the result properly
             Screen *newScreen = actionTaken(BUTTON_MENU, 0, 0);
+            _autoForwardTriggered = false;
+
             if (newScreen != nullptr)
             {
                 // M1Shield switches once its call into this screen has
@@ -185,12 +197,9 @@ Screen *ConsoleScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t of
         return nullptr;
     }
 
-    // Check if auto-forward was triggered (no user action)
+    // The auto-forward calls with BUTTON_MENU, as no input of the user
     if (_autoForwardTriggered)
     {
-        _autoForwardTriggered = false; // Reset flag
-        // Continue processing the BUTTON_MENU action (already set when called from loop)
-
         // Tested before the back action, which consumes a factory with a context
         if (ILogger::isSet(getLogger()) && !hasBackScreen())
         {
@@ -979,9 +988,7 @@ void ConsoleScreen::setAutoForward(bool enabled, unsigned long delayMs)
     }
     else if (isActive() && _hasExecutedOnce && (!wasEnabled || _executeOnceCompleteTime == 0))
     {
-        // 0 stands for none pending
-        const unsigned long now = millis();
-        _executeOnceCompleteTime = (now != 0) ? now : 1;
+        _executeOnceCompleteTime = autoForwardStart();
     }
 }
 
