@@ -57,7 +57,7 @@ BinaryFileViewer::BinaryFileViewer(decltype(nullptr)) : BinaryFileViewer((const 
 // Destructor
 BinaryFileViewer::~BinaryFileViewer()
 {
-    _freePageBuffer();
+    _freeCurrentPage();
 }
 
 // File operations
@@ -103,7 +103,7 @@ UIText BinaryFileViewer::_loadCurrentPage()
     // depends on the size, so the size alone does not do.
     if (_pageBuffer != nullptr && file.size() <= _currentOffset)
     {
-        _freePageBuffer();
+        _freeCurrentPage();
     }
 
     // The first page since open(): lay the page out and allocate its buffer.
@@ -207,7 +207,7 @@ bool BinaryFileViewer::_showPageAt(uint32_t offset)
 }
 
 // Free page buffer memory
-void BinaryFileViewer::_freePageBuffer()
+void BinaryFileViewer::_freeCurrentPage()
 {
     if (_pageBuffer)
     {
@@ -220,7 +220,7 @@ void BinaryFileViewer::_freePageBuffer()
 
 // Whether SELECT reads the file again: with an error shown, and for a file
 // that was read and has no bytes
-bool BinaryFileViewer::_canRetry() const
+bool BinaryFileViewer::_canReadAgain() const
 {
     return _hasErrorState() || (_pageBuffer != nullptr && _fileSize == 0);
 }
@@ -238,7 +238,7 @@ UIHintSet BinaryFileViewer::_getViewerHints() const
         return 0;
     }
 
-    return binaryViewerHints(hasBackScreen(), getTotalPages() > 1 || _currentOffset > 0 || _hasErrorState(), _canRetry());
+    return binaryViewerHints(hasBackScreen(), getTotalPages() > 1 || _currentOffset > 0 || _hasErrorState(), _canReadAgain());
 }
 
 // Draw the footer with the hints for the file and the offset as they are now.
@@ -456,7 +456,7 @@ bool BinaryFileViewer::goToOffset(uint32_t offset)
 // reaches that offset; false when it cannot be read
 bool BinaryFileViewer::refreshFile()
 {
-    _freePageBuffer();
+    _freeCurrentPage();
     return _showCurrentPage();
 }
 
@@ -483,7 +483,7 @@ bool BinaryFileViewer::open()
     }
 
     // The page is laid out again for the file and the panel as they are now
-    _freePageBuffer();
+    _freeCurrentPage();
     _showCurrentPage();
 
     return true;
@@ -560,7 +560,7 @@ Screen *BinaryFileViewer::actionTaken(ActionTaken action, int8_t offsetX, int8_t
     // SELECT, or the press of the stick that stands for it, reads the file
     // again, its size with it, where an error is shown or the file had no
     // bytes; otherwise it does nothing
-    if ((action & (BUTTON_SELECT | BUTTON_JOYSTICK)) && _canRetry())
+    if ((action & (BUTTON_SELECT | BUTTON_JOYSTICK)) && _canReadAgain())
     {
         refreshFile();
     }

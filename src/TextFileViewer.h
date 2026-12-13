@@ -19,7 +19,7 @@ private:
     String _filename;            // File to display
     bool _autoPaging;            // Auto-paging for log files
     unsigned long _lastCheck;    // When the last auto-paging check ended
-    unsigned long _lastFileSize; // Size of the file when it was last counted to its end
+    uint32_t _lastFileSize;      // Size of the file when it was last counted to its end
     UIText _problem;             // What kept the file from being counted or a page from being loaded, the last time one of the two failed
     UIText _followProblem;       // Reason auto-paging shows in place of the page; UI_TEXT_COUNT while it shows none
 

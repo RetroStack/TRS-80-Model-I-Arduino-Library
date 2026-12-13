@@ -193,7 +193,7 @@ FileBrowser::FileBrowser(String directoryOrPath, String targetFile, bool restric
                                                                                            _isListingIncomplete(false),
                                                                                            _isListingFiltered(false),
                                                                                            _isLoading(false),
-                                                                                           _canRetry(false),
+                                                                                           _isReasonRetryable(false),
                                                                                            _entryTotal(0),
                                                                                            _browserFactory(nullptr)
 {
@@ -498,7 +498,7 @@ bool FileBrowser::open()
     // showed when it was last open. The listing takes its place, or the
     // reason why there is none.
     _isLoading = true;
-    _canRetry = false;
+    _isReasonRetryable = false;
     _clearErrorState();
 
     // Call parent implementation first
@@ -545,7 +545,7 @@ bool FileBrowser::_showDirectory(bool remount, String *previousDirectory, const 
     if (wasError)
     {
         _isLoading = true;
-        _canRetry = false;
+        _isReasonRetryable = false;
         _clearErrorState();
     }
 
@@ -643,7 +643,7 @@ bool FileBrowser::_showDirectory(bool remount, String *previousDirectory, const 
         _fileCount = 0;
         _freeMenuItems();
         _isLoading = false;
-        _canRetry = canRetry;
+        _isReasonRetryable = canRetry;
         _setErrorState(uiText(problem));
         return false;
     }
@@ -808,7 +808,7 @@ bool FileBrowser::_hasEntryAbove() const
 // has nowhere to go up to. A card that was filled meanwhile is listed then.
 bool FileBrowser::_canReadAgain() const
 {
-    return _canRetry || (!_isLoading && !_hasErrorState() && _fileCount == 0);
+    return _isReasonRetryable || (!_isLoading && !_hasErrorState() && _fileCount == 0);
 }
 
 // Add an entry to the listing. One that finds no room in the array, or no
@@ -1245,7 +1245,7 @@ bool FileBrowser::_updateMenuItems(const char *select)
 
     // The menu synced its footer with the hints of the rows. An empty top
     // folder adds SELECT to them, which the footer follows here.
-    _syncFooterHints(_getFooterHints());
+    _syncFooterHints(_getBrowserHints());
     return true;
 }
 
@@ -1478,14 +1478,14 @@ void FileBrowser::_drawEmptyTopHints(bool clear)
         return;
 
     const uint16_t top = _getContentTop();
-    _drawHintLine(_getFooterHints(), (uint16_t)(_getContentLeft() + UI_CHAR_WIDTH), (uint16_t)(top + ROW_SMALL_HEIGHT + 1),
+    _drawHintLine(_getBrowserHints(), (uint16_t)(_getContentLeft() + UI_CHAR_WIDTH), (uint16_t)(top + ROW_SMALL_HEIGHT + 1),
                   saturatingSubtract(_getContentWidth(), UI_CHAR_WIDTH), (uint16_t)(top + _getContentHeight()), false, clear);
 }
 
 // The hints for the state the browser is in: none while the card is read,
 // the menu button where it leads back and SELECT while SELECT reads the card
 // again, and otherwise those of the listing
-UIHintSet FileBrowser::_getFooterHints() const
+UIHintSet FileBrowser::_getBrowserHints() const
 {
     return fileBrowserHints(_isLoading, _canReadAgain(), hasBackScreen(), _getMenuHints(), _hasEntryAbove());
 }
@@ -1495,7 +1495,7 @@ UIHintSet FileBrowser::_getFooterHints() const
 // follows when they change, as the line under an error does.
 void FileBrowser::_drawFooter()
 {
-    const UIHintSet hints = _getFooterHints();
+    const UIHintSet hints = _getBrowserHints();
     const bool isChanged = (hints != _footerHints);
     _drawFooterHints(hints);
     if (isChanged)

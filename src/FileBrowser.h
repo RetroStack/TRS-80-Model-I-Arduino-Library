@@ -44,7 +44,7 @@ private:
     bool _isListingIncomplete : 1;  // Whether the current directory has entries that _files does not hold
     bool _isListingFiltered : 1;    // Whether _isValidFile() left a file of the current directory out of the listing; one byte with the flag above
     bool _isLoading;                // Whether the card is being read with no rows to show meanwhile, which "Loading..." stands in for
-    bool _canRetry;                 // Whether the message shown is one that SELECT tries again: every one but a root that cannot be used and a folder path that could not be copied
+    bool _isReasonRetryable;        // Whether the message shown is one that SELECT tries again: every one but a root that cannot be used and a folder path that could not be copied
     uint16_t _entryTotal;           // Entries the counting pass found in the current directory, the one for the folder above included; 0 once a filter left a file out, when it is no longer the number there is to list
     char _sizeText[FILE_SIZE_TEXT_SIZE]; // What the row of an entry shows at its right end, the size of a file or the mark of a folder, held while the menu draws that row
     BrowserFactory _browserFactory; // Creates the browser a file viewer leads back to; nullptr for a plain FileBrowser
@@ -64,7 +64,7 @@ private:
     uint16_t _scanDirectory(File &dir, bool keep);                                          // Go once through the listing of the current directory, whose folder on the card is open: count the entries it has a place for and, if asked to, keep them in _files
     bool _keepEntry(const char *name, bool isDirectory, uint32_t size);                     // Add an entry to _files; false, and the listing incomplete, when there is no room for it or no memory for its name
     bool _hasEntryAbove() const;                                                            // Whether the listing of the current directory starts with the entry for the folder above
-    bool _canReadAgain() const;                                                             // Whether SELECT reads the card again: while a reason _canRetry stands for is shown, and on a listing with no entry at all, an empty top folder
+    bool _canReadAgain() const;                                                             // Whether SELECT reads the card again: while a reason _isReasonRetryable stands for is shown, and on a listing with no entry at all, an empty top folder
     void _drawEmptyTopHints(bool clear);                                                    // On a small display, where no footer shows them, the hints of an empty top folder, compact, on the line under the row that says it is empty; with clear, over a cleared line
     void _allocateEntries(uint16_t entryCount);                                             // Give _files room for as many of that many entries as uint8_t indices allow and the heap has room for, the entries of the folder shown before freed first
     void _sortEntries();                                                                    // Sort _files: the entry for the folder above first, then the folders, then the files, each in the order of their names
@@ -80,7 +80,7 @@ private:
 
     // Menu generation
     bool _updateMenuItems(const char *select);      // Update menu items from _files array, with the entry of that name selected, or the first; false without the memory to hand any of them over, and the listing incomplete when only some rows could be kept
-    UIHintSet _getFooterHints() const;              // Hints for the state the browser is in: none while the card is read, back and retry while SELECT reads the card again, else those of the listing
+    UIHintSet _getBrowserHints() const;             // Hints for the state the browser is in: none while the card is read, back and retry while SELECT reads the card again, else those of the listing
 
 protected:
     void _drawContent() override;                                          // Draw the rows, or "Loading..." while the card is read with none to show

@@ -1041,7 +1041,7 @@ bool TextFileViewer::_checkFileUpdate()
         }
     }
 
-    const unsigned long currentSize = file.size();
+    const uint32_t currentSize = file.size();
     file.close();
 
     return currentSize != _lastFileSize || _followProblem != UI_TEXT_COUNT;
