@@ -144,32 +144,6 @@ static void testMenuSelection()
     CHECK(calls.find(" 3 3 ") == std::string::npos, "and no page dots are drawn below the area, where the room left below the row was taken as 65534 pixels");
 }
 
-// The texts one display printed in a string of calls after its cursor was set
-// on a row from fromY down, joined by |
-static std::string printedOn(const std::string &calls, char display, int fromY)
-{
-    std::string texts;
-    int x = 0, y = -1;
-    for (size_t at = 0; at < calls.size();)
-    {
-        size_t end = calls.find('\n', at);
-        end = (end == std::string::npos) ? calls.size() : end;
-        const std::string line = calls.substr(at, end - at);
-        at = end + 1;
-
-        const size_t quote = line.find(" print \"");
-        if (line.empty() || line[0] != display || sscanf(line.c_str() + 1, " setCursor %d %d", &x, &y) == 2)
-        {
-            continue;
-        }
-        if (quote != std::string::npos && y >= fromY)
-        {
-            texts += (texts.empty() ? "" : "|") + printedText(line, quote);
-        }
-    }
-    return texts;
-}
-
 static void testDeletedOpen()
 {
     printf("a menu deleted while it is open\n");
@@ -410,25 +384,25 @@ static void testMenuStepRows()
     takeCalls();
     press(FAKE_PIN_DOWN);
     std::string step = takeCalls();
-    checkText(printedOn(step, 'A', 36), "  |Zero|> |One", "a step that stays on the page draws the row it leaves and the row it selects, and no other");
+    checkText(printedOn(step, "A", 36), "  |Zero|> |One", "a step that stays on the page draws the row it leaves and the row it selects, and no other");
     CHECK(countOf(step, " 318 26 ") == 2 && step.find("A fillRect 151 193 3 3") == std::string::npos, "two rows are filled, and the dots below the page are not drawn again");
     CHECK(step.find("A print \"2/8\"") != std::string::npos && countOf(step, "A display") == 1, "the header shows the new position, and the panel is pushed once");
     press(FAKE_PIN_UP);
-    checkText(printedOn(takeCalls(), 'A', 36), "> |Zero|  |One", "a step up draws the same two rows");
+    checkText(printedOn(takeCalls(), "A", 36), "> |Zero|  |One", "a step up draws the same two rows");
 
     walk(menu, FAKE_PIN_DOWN, 5);
     takeCalls();
     press(FAKE_PIN_DOWN);
-    checkText(printedOn(takeCalls(), 'A', 36), "> |Six|  |Seven", "a step onto the next page draws that page whole");
+    checkText(printedOn(takeCalls(), "A", 36), "> |Six|  |Seven", "a step onto the next page draws that page whole");
     press(FAKE_PIN_DOWN);
-    checkText(printedOn(takeCalls(), 'A', 36), "  |Six|> |Seven", "a step on it the two rows again");
+    checkText(printedOn(takeCalls(), "A", 36), "  |Six|> |Seven", "a step on it the two rows again");
     press(FAKE_PIN_DOWN);
-    checkText(printedOn(takeCalls(), 'A', 36), "> |Zero|  |One|  |Two|  |Three|  |Four|  |Five", "and the wrap from the last item to the first the whole first page");
+    checkText(printedOn(takeCalls(), "A", 36), "> |Zero|  |One|  |Two|  |Three|  |Four|  |Five", "and the wrap from the last item to the first the whole first page");
 
     menu->refreshMenu();
-    checkText(printedOn(takeCalls(), 'A', 36), "> |Zero|  |One|  |Two|  |Three|  |Four|  |Five", "refreshMenu() draws every row");
+    checkText(printedOn(takeCalls(), "A", 36), "> |Zero|  |One|  |Two|  |Three|  |Four|  |Five", "refreshMenu() draws every row");
     menu->select(1);
-    checkText(printedOn(takeCalls(), 'A', 36), "  |Zero|> |One|  |Two|  |Three|  |Four|  |Five", "and so does the selection setter, after which a subclass may have changed other rows");
+    checkText(printedOn(takeCalls(), "A", 36), "  |Zero|> |One|  |Two|  |Three|  |Four|  |Five", "and so does the selection setter, after which a subclass may have changed other rows");
 
     FakeDisplay small("B", 128, 64, true);
     DisplayRenderTarget second(small);
@@ -438,8 +412,8 @@ static void testMenuStepRows()
     takeCalls();
     press(FAKE_PIN_DOWN);
     step = takeCalls();
-    checkText(printedOn(step, 'A', 36), "  |Four|> |Five", "with a second display, whose page holds five rows, a step from the fifth item to the sixth draws two rows where it stays on the page");
-    checkText(printedOn(step, 'B', 10), ">|Five| |Six| |Seven", "and the whole page where it turns the page");
+    checkText(printedOn(step, "A", 36), "  |Four|> |Five", "with a second display, whose page holds five rows, a step from the fifth item to the sixth draws two rows where it stays on the page");
+    checkText(printedOn(step, "B", 10), ">|Five| |Six| |Seven", "and the whole page where it turns the page");
     M1Shield.getRenderManager().removeRenderTarget(&second);
 }
 
@@ -576,7 +550,7 @@ static void testDisabledLook()
     M1Shield.setScreen(mono);
     takeCalls();
     mono->refreshMenu();
-    checkText(printedOn(takeCalls(), 'A', 10), ">|Zero|-|One| |Two", "on a 1-bit panel a disabled row has - in its selector column, where an enabled one has a blank");
+    checkText(printedOn(takeCalls(), "A", 10), ">|Zero|-|One| |Two", "on a 1-bit panel a disabled row has - in its selector column, where an enabled one has a blank");
 
     startShield("A", 320, 240);
     MenuProbe *color = new MenuProbe("Color");
@@ -585,7 +559,7 @@ static void testDisabledLook()
     M1Shield.setScreen(color);
     takeCalls();
     color->refreshMenu();
-    checkText(printedOn(takeCalls(), 'A', 36), "> |Zero|  |One|  |Two", "on a color panel, where the row is grayed out, the column stays blank");
+    checkText(printedOn(takeCalls(), "A", 36), "> |Zero|  |One|  |Two", "on a color panel, where the row is grayed out, the column stays blank");
 
     static const char *const BUTTONS[] = {"Zero", "One", "Two"};
     ButtonProbe *buttons = new ButtonProbe("Buttons");
@@ -921,9 +895,9 @@ static void testBrowserRoot()
           "on a panel without a footer the hint that leaves the error stands one line under the message, in its compact form");
     CHECK(countOf(calls, "[S]Retry") == 1, "and is drawn once in a frame");
     small->setBackScreen([](void *) -> Screen * { return nullptr; });
-    checkText(printedOn(takeCalls(), 'A', 10), "[M]Back [S]Retry", "a back screen set while the error shows puts its hint on the line at once");
+    checkText(printedOn(takeCalls(), "A", 10), "[M]Back [S]Retry", "a back screen set while the error shows puts its hint on the line at once");
     small->refreshMenu();
-    checkText(printedOn(takeCalls(), 'A', 10), "No SD card|[M]Back [S]Retry", "and content drawn again alone has the line as well");
+    checkText(printedOn(takeCalls(), "A", 10), "No SD card|[M]Back [S]Retry", "and content drawn again alone has the line as well");
 
     // The line follows while a notification shows, which stays over the
     // bottom rows, and keeps its hints when the notification goes
@@ -932,9 +906,9 @@ static void testBrowserRoot()
     small->notify("Insert a card", 60000);
     takeCalls();
     small->setBackScreen([](void *) -> Screen * { return nullptr; });
-    checkText(printedOn(takeCalls(), 'A', 10), "[M]Back [S]Retry|Insert a card", "a back screen set while a notification shows puts its hint on the line, and the notification is drawn again over it");
+    checkText(printedOn(takeCalls(), "A", 10), "[M]Back [S]Retry|Insert a card", "a back screen set while a notification shows puts its hint on the line, and the notification is drawn again over it");
     small->dismissNotification();
-    checkText(printedOn(takeCalls(), 'A', 10), "No SD card|[M]Back [S]Retry", "and the line keeps it once the notification is gone");
+    checkText(printedOn(takeCalls(), "A", 10), "No SD card|[M]Back [S]Retry", "and the line keeps it once the notification is gone");
 
     // A second display that the pass draws before the primary one takes the
     // change of the hints first; the line on the primary follows all the same
@@ -946,13 +920,13 @@ static void testBrowserRoot()
     takeCalls();
     small->setBackScreen([](void *) -> Screen * { return nullptr; });
     const std::string both = takeCalls();
-    checkText(printedOn(both, 'A', 10), "[M]Back [S]Retry", "with a second display drawn first, the line on the primary display follows a back screen set as well");
+    checkText(printedOn(both, "A", 10), "[M]Back [S]Retry", "with a second display drawn first, the line on the primary display follows a back screen set as well");
     CHECK(both.find("B print \"[M] Back\"") != std::string::npos, "and the footer of the second display names it");
     M1Shield.getRenderManager().removeRenderTarget(&wideTarget);
     startShield("A", 320, 240);
     browser = openBrowser("/GAMES");
     browser->refresh();
-    checkText(printedOn(takeCalls(), 'A', 36), "No SD card|[S] Retry", "where a footer shows the hints, no line stands under the message");
+    checkText(printedOn(takeCalls(), "A", 36), "No SD card|[S] Retry", "where a footer shows the hints, no line stands under the message");
     CHECK(!browser->reloadDirectory(), "reloadDirectory() returns false without a card");
     fakeCard().inserted = true;
     press(FAKE_PIN_SELECT);
@@ -1257,36 +1231,6 @@ static void testBrowserBack()
     checkText(shown(back).substr(0, 6), "Games|", "it has the title of the browser the file was opened from");
     checkText(hints(back), "Pick|Open", "and its button labels");
     CHECK(back->getLogger() == &logger, "and its logger");
-}
-
-// A text viewer on a page whose line 10 is wider than the panel
-static void testViewerScroll()
-{
-    printf("a text viewer that scrolls sideways\n");
-
-    startShield("A", 320, 240);
-    loadCard();
-
-    TextFileViewer *viewer = new TextFileViewer("/GAMES/ZORK.TXT");
-    M1Shield.setScreen(viewer);
-    takeCalls();
-
-    CHECK(!viewer->scrollLeft(), "scrollLeft() at the first column does not move the view and returns false");
-    CHECK(viewer->scrollRight(), "scrollRight() moves the view and returns true while a line of the page reaches beyond it");
-    CHECK(viewer->scrollLeft(), "scrollLeft() off the first column moves the view back and returns true");
-    CHECK(!viewer->scrollLeft(), "and returns false once that has brought it to the first column");
-
-    unsigned steps = 0;
-    while (steps < 100 && viewer->scrollRight())
-    {
-        steps++;
-    }
-    CHECK(steps > 1 && steps < 100, "scrollRight() returns false once the longest line of the page ends within the view");
-
-    fakeCard().inserted = false;
-    CHECK(!viewer->scrollLeft(), "scrollLeft() returns false when the page cannot be read from the card");
-    fakeCard().inserted = true;
-    CHECK(viewer->scrollLeft(), "and true once the card is back");
 }
 
 // A logger that keeps its warnings and, apart from them, its errors, one to a line
@@ -1853,12 +1797,6 @@ static void testBrowserNoMatch()
     loadCard();
 }
 
-// Whether a text holds another one
-static bool holds(const std::string &text, const char *part)
-{
-    return text.find(part) != std::string::npos;
-}
-
 // Where the cursor stood for the first print of a text among calls, as "x y"
 static std::string cursorOf(const std::string &calls, const std::string &text)
 {
@@ -2020,7 +1958,6 @@ void testScreenLists()
     testBrowserHeld();
     testBrowserFooterFollowsFolder();
     testBrowserDrawsOnce();
-    testViewerScroll();
     testBrowserTextExtensions();
     testBrowserFilter();
     testBrowserNoMatch();

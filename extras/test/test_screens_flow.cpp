@@ -979,25 +979,6 @@ public:
     }
 };
 
-// The text drawn on one display in a text of calls, its characters joined
-static std::string textOn(const std::string &calls, const char *display)
-{
-    const std::string start = std::string(display) + " print \"";
-    std::string text;
-    size_t at = 0;
-    while (at < calls.size())
-    {
-        const size_t end = calls.find('\n', at);
-        const std::string line = calls.substr(at, end - at);
-        if (line.compare(0, start.size(), start) == 0)
-        {
-            text += line.substr(start.size(), line.size() - start.size() - 1);
-        }
-        at = (end == std::string::npos) ? calls.size() : end + 1;
-    }
-    return text;
-}
-
 static void testLoggerReplayLogged()
 {
     printf("a line logged while a logger screen replays\n");
@@ -1016,12 +997,12 @@ static void testLoggerReplayLogged()
     takeCalls();
     M1Shield.setScreen(logger);
     const std::string calls = takeCalls();
-    const std::string onA = textOn(calls, "A");
+    const std::string onA = printedOn(calls, "A", INT_MIN, "");
 
     CHECK(mirror.logger == nullptr, "a push of the replay logs a line to the screen");
     CHECK(onA.find("First of the lines kept") != std::string::npos && onA.find("Second of the lines kept") != std::string::npos,
           "the two lines the full buffer holds are replayed whole, though the line logged during the replay would have taken the place of the first");
-    CHECK(countOf(onA + textOn(calls, "M"), "logged by a push") == 1, "the line logged during the replay is drawn once, by the push that logged it, and is not replayed from the buffer");
+    CHECK(countOf(onA + printedOn(calls, "M", INT_MIN, ""), "logged by a push") == 1, "the line logged during the replay is drawn once, by the push that logged it, and is not replayed from the buffer");
     CHECK(logger->getLogBufferCount() == 2, "the buffer still holds its two lines");
 
     M1Shield.getRenderManager().removeRenderTarget(&mirror);
@@ -2437,21 +2418,6 @@ static void testTimedPageButtons()
     takeEvents();
 }
 
-// The texts drawn in the rows of the console on 320x240, which start at row
-// 36, as one text: the display records each character as a text of its own
-static std::string consoleText()
-{
-    std::string text;
-    for (char c : takeTextsOf(36, FOOTER_TOP))
-    {
-        if (c != '|')
-        {
-            text += c;
-        }
-    }
-    return text;
-}
-
 // replayLogBuffer(): the lines of the buffer drawn again on an open screen
 static void testLoggerReplayAgain()
 {
@@ -2465,21 +2431,23 @@ static void testLoggerReplayAgain()
     logger->err("Third line");
     takeCalls();
     M1Shield.setScreen(logger);
-    const std::string opened = consoleText();
+    // The rows of the console on 320x240 start at row 36; joined by "", a
+    // line the display records a character at a time reads as one text
+    const std::string opened = takeTextsOf(36, FOOTER_TOP, "");
     CHECK(opened.find("First line") != std::string::npos && opened.find("Third line") != std::string::npos && opened.find("00:00:00") != std::string::npos,
           "open() replays the three lines with their time");
 
     logger->refresh();
-    CHECK(consoleText().find("line") == std::string::npos, "refresh() draws the console again, and it is empty");
+    CHECK(takeTextsOf(36, FOOTER_TOP, "").find("line") == std::string::npos, "refresh() draws the console again, and it is empty");
     logger->replayLogBuffer();
-    CHECK(consoleText() == opened, "replayLogBuffer() draws the same lines open() drew");
+    CHECK(takeTextsOf(36, FOOTER_TOP, "") == opened, "replayLogBuffer() draws the same lines open() drew");
     CHECK(logger->getLogBufferCount() == 3, "and the buffer still holds three lines, not six");
 
     logger->info("Fourth line");
     takeCalls();
     logger->setTimestampEnabled(false);
     logger->replayLogBuffer();
-    const std::string again = consoleText();
+    const std::string again = takeTextsOf(36, FOOTER_TOP, "");
     CHECK(again.find("00:00:00") == std::string::npos && again.find("[INFO] First line") != std::string::npos && again.find("[INFO] Fourth line") != std::string::npos,
           "after setTimestampEnabled(false) the lines shown are drawn again without their time, the newest one included");
     logger->replayLogBuffer();

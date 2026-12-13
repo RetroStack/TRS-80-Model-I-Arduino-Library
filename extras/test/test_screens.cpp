@@ -921,21 +921,6 @@ static void testAllocFailureLinesGuarded()
     log.mute();
 }
 
-// The texts drawn since the calls were last taken, as one text: the display
-// records each character of a log line as a text of its own
-static std::string drawnText()
-{
-    std::string text;
-    for (char c : takeTexts())
-    {
-        if (c != '|')
-        {
-            text += c;
-        }
-    }
-    return text;
-}
-
 // A log line is kept only where its block ends 512 bytes or more below the
 // stack, and the buffer is made only where the heap has room for it and 512
 // bytes more. The line is judged by where its block landed, not by the room
@@ -959,7 +944,7 @@ static void testLogBufferHeadroom()
     fakeHeapStackGap() = 511;
     screen->info("Near the stack");
     CHECK(screen->getLogBufferCount() == 1, "a line whose block would end within 512 bytes of the stack is not kept");
-    CHECK(drawnText().find("Near the stack") != std::string::npos, "it is drawn all the same");
+    CHECK(takeTexts("").find("Near the stack") != std::string::npos, "it is drawn all the same");
     CHECK(log.lines.empty(), "and nothing is logged about it: the logger of the screen may be the screen");
     fakeHeapStackGap() = 512;
     screen->info("Clear of the stack");
@@ -980,7 +965,7 @@ static void testLogBufferHeadroom()
     screen->info("Newest line");
     takeCalls();
     screen->replayLogBuffer();
-    const std::string replayed = drawnText();
+    const std::string replayed = takeTexts("");
     CHECK(screen->getLogBufferCount() == 2 && replayed.find("Middle line") != std::string::npos && replayed.find("Newest line") != std::string::npos && replayed.find("Oldest line") == std::string::npos,
           "a full buffer of 2 keeps its two newest lines where the heap has no room to spare: a line is not asked for room before its block is allocated");
 
@@ -1023,7 +1008,7 @@ static void testLoggerAdapterReuse()
         takeCalls();
         log->warn("Cycle %d", cycle);
         log->info("Below");
-        const std::string drawn = drawnText();
+        const std::string drawn = takeTexts("");
         reached = reached && drawn.find("[WARN] Cycle " + std::to_string(cycle)) != std::string::npos;
         filtered = filtered && drawn.find("Below") == std::string::npos;
         M1Shield.setScreen(new BlankScreen());
@@ -1081,9 +1066,9 @@ static void testAdapterFormatsKeptLines()
     M1Shield.setScreen(screen);
     takeCalls();
     adapter->info("A %d", 1);
-    const std::string fromRam = drawnText();
+    const std::string fromRam = takeTexts("");
     adapter->infoF(F("A %d"), 1);
-    const std::string fromFlash = drawnText();
+    const std::string fromFlash = takeTexts("");
     CHECK(fromRam.find("[INFO] A 1") != std::string::npos && fromFlash == fromRam, "on an open screen a format in RAM and the same format in flash draw the same line");
     screen->setLogBufferSize(4);
     adapter->warn("B %d", 2);

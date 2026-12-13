@@ -17,6 +17,7 @@
 #include "MenuScreen.h"
 #include "FakeShield.h"
 #include "check.h"
+#include <climits>
 #include <cstdio>
 #include <functional>
 #include <string>
@@ -54,8 +55,10 @@ inline std::string printedText(const std::string &call, size_t quote)
 }
 
 // The calls the displays recorded so far, a line each, and forget them. With
-// textsOnly, the texts that were drawn alone, as "File Browser|> |GAMES".
-inline std::string takeCalls(bool textsOnly = false)
+// textsOnly, the texts that were drawn alone, joined by the separator, as
+// "File Browser|> |GAMES"; joined by "", a console line, which a display
+// records a character at a time, reads as one text.
+inline std::string takeCalls(bool textsOnly = false, const char *separator = "|")
 {
     std::string text;
     for (const std::string &call : gfxCalls())
@@ -67,14 +70,14 @@ inline std::string takeCalls(bool textsOnly = false)
         }
         else if (quote != std::string::npos)
         {
-            text += (text.empty() ? "" : "|") + printedText(call, quote);
+            text += (text.empty() ? "" : separator) + printedText(call, quote);
         }
     }
     gfxCalls().clear();
     return text;
 }
 
-inline std::string takeTexts() { return takeCalls(true); }
+inline std::string takeTexts(const char *separator = "|") { return takeCalls(true, separator); }
 
 // How often a text, such as a text of calls, holds another one
 inline size_t countOf(const std::string &text, const std::string &part)
@@ -87,13 +90,47 @@ inline size_t countOf(const std::string &text, const std::string &part)
     return count;
 }
 
+// Whether a text holds another one
+inline bool holds(const std::string &text, const char *part)
+{
+    return text.find(part) != std::string::npos;
+}
+
+// The texts one display printed in a text of calls after its own cursor was
+// set on a row from fromY down, joined by the separator. Only the lines of
+// that display count: a display "A" is not one named "AB".
+inline std::string printedOn(const std::string &calls, const std::string &display, int fromY = INT_MIN, const char *separator = "|")
+{
+    const std::string prefix = display + " ";
+    std::string texts;
+    int x = 0, y = -1;
+    for (size_t at = 0; at < calls.size();)
+    {
+        size_t end = calls.find('\n', at);
+        end = (end == std::string::npos) ? calls.size() : end;
+        const std::string line = calls.substr(at, end - at);
+        at = end + 1;
+
+        const size_t quote = line.find(" print \"");
+        if (line.compare(0, prefix.size(), prefix) != 0 || sscanf(line.c_str() + display.size(), " setCursor %d %d", &x, &y) == 2)
+        {
+            continue;
+        }
+        if (quote != std::string::npos && y >= fromY)
+        {
+            texts += (texts.empty() ? "" : separator) + printedText(line, quote);
+        }
+    }
+    return texts;
+}
+
 // The panel of these tests is 320x240, and its footer starts at this row
 const int16_t FOOTER_TOP = 208;
 
 // The texts drawn since the calls were last taken whose cursor was set on a
-// row from one to before another, as takeTexts() gives them; every call is
-// forgotten
-inline std::string takeTextsOf(int16_t fromY, int16_t toY)
+// row from one to before another, as takeTexts() gives them, joined by the
+// separator; every call is forgotten
+inline std::string takeTextsOf(int16_t fromY, int16_t toY, const char *separator = "|")
 {
     std::string text;
     int x = 0, y = -1;
@@ -107,7 +144,7 @@ inline std::string takeTextsOf(int16_t fromY, int16_t toY)
         }
         else if (quote != std::string::npos && y >= fromY && y < toY)
         {
-            text += (text.empty() ? "" : "|") + printedText(call, quote);
+            text += (text.empty() ? "" : separator) + printedText(call, quote);
         }
     }
     gfxCalls().clear();

@@ -29,12 +29,6 @@ static TextFileViewer *openText(const char *path)
     return viewer;
 }
 
-// Whether a text holds another one
-static bool holds(const std::string &text, const char *part)
-{
-    return text.find(part) != std::string::npos;
-}
-
 // The columns at which the texts drawn into the footer of a panel 240 pixels
 // high start, as "9,66", since the calls were last taken; every call is
 // forgotten
@@ -353,6 +347,36 @@ static void testTextScrollReset()
     fakeCard().inserted = true;
     CHECK(viewer->scrollLeft() && !holds(shown(viewer), "Col "), "the one that failed left the view at its column: one step left brings it to the first column");
     loadCard();
+}
+
+// A text viewer on a page whose line 10 is wider than the panel
+static void testViewerScroll()
+{
+    printf("a text viewer that scrolls sideways\n");
+
+    startShield("A", 320, 240);
+    loadCard();
+
+    TextFileViewer *viewer = new TextFileViewer("/GAMES/ZORK.TXT");
+    M1Shield.setScreen(viewer);
+    takeCalls();
+
+    CHECK(!viewer->scrollLeft(), "scrollLeft() at the first column does not move the view and returns false");
+    CHECK(viewer->scrollRight(), "scrollRight() moves the view and returns true while a line of the page reaches beyond it");
+    CHECK(viewer->scrollLeft(), "scrollLeft() off the first column moves the view back and returns true");
+    CHECK(!viewer->scrollLeft(), "and returns false once that has brought it to the first column");
+
+    unsigned steps = 0;
+    while (steps < 100 && viewer->scrollRight())
+    {
+        steps++;
+    }
+    CHECK(steps > 1 && steps < 100, "scrollRight() returns false once the longest line of the page ends within the view");
+
+    fakeCard().inserted = false;
+    CHECK(!viewer->scrollLeft(), "scrollLeft() returns false when the page cannot be read from the card");
+    fakeCard().inserted = true;
+    CHECK(viewer->scrollLeft(), "and true once the card is back");
 }
 
 // The step of a sideways scroll, and the time from one check of a followed
@@ -1369,6 +1393,7 @@ void testScreenViewers()
     testTextAutoEnd();
     testTextColumns();
     testTextScrollReset();
+    testViewerScroll();
     testTextSteps();
     testViewerReports();
     testTextLargeSize();
