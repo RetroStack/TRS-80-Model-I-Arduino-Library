@@ -16,11 +16,19 @@
 #include "M1Shield.h"
 #include "utils.h"
 
-// Said by each String form of the screens that is given a String without
-// text: on the board one that found no memory, or one built from nullptr,
-// which cannot be told apart. It takes the class, the name of the screen and
-// the function. The String forms of ContentScreen.cpp say it as well, so it
-// is kept in flash once.
+// Said by the String forms of the screens that a String without text would
+// empty or drop without a word: setTitle(), _setErrorState(), notify(),
+// alert() and confirm(), once per call. On the board such a String is one
+// that found no memory, or one built from nullptr, which cannot be told
+// apart. It takes the class, the name of the screen and the function. The
+// String forms of ContentScreen.cpp say it as well, so it is kept in flash
+// once. setButtonItems(), setMenuItems() and the String constructor of
+// LoggerScreen say the same words through _logAllocFailure(), whose one call
+// takes less code there than this format's. drawText() and
+// drawSecondaryText() say nothing, as a draw comes back with every frame;
+// the String constructors of the file viewers show that the file cannot be
+// opened, and the String forms of a logger write a line with an empty
+// message.
 extern const char SCREEN_NO_STRING_TEXT[] PROGMEM;
 const char SCREEN_NO_STRING_TEXT[] PROGMEM = "%S[%s]: %S(): a String argument has no text, as when it found no memory";
 

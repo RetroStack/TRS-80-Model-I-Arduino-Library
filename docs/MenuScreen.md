@@ -100,7 +100,7 @@ Every entry keeps the index it has in the array, whatever it holds, because the 
 
 A `String()` is no spacer: the selection stops on it. To keep a row from being selected, give `nullptr` in an array of `const char *`, or return `false` from [`_isMenuItemEnabled()`](#virtual-bool-_ismenuitemenableduint8_t-index-const) for its index.
 
-The copies that fail are logged as an error, in one line for the call, and the rest of the items are still set. When there is no memory for the list itself, the menu has no items and says "Out of memory" in place of its rows, until items are set again or `clearMenuItems()` is called. [`_getStoredMenuItemCount()`](#protected-members) tells a subclass how many items arrived with a text.
+The copies that fail are logged as an error, in one line for the call, and the rest of the items are still set. The `String` form logs one error for a call that has a `String` without text, as `setTitle()` does: `MenuScreen[Menu]: setMenuItems(): a String argument has no text, as when it found no memory`. On the board a `String` made from `nullptr` cannot be told from one out of memory, so it is logged as well; a row is kept from being selected without a line by `nullptr` in an array of `const char *`. When there is no memory for the list itself, the menu has no items and says "Out of memory" in place of its rows, until items are set again or `clearMenuItems()` is called. [`_getStoredMenuItemCount()`](#protected-members) tells a subclass how many items arrived with a text.
 
 ### `void clearMenuItems()`
 

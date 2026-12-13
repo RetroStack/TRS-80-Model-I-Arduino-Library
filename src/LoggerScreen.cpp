@@ -243,9 +243,16 @@ LoggerScreen::LoggerScreen(const char *title) : ConsoleScreen(),
     setPagingMode(PAGING_AUTO_CLEAR);
 }
 
-// Constructor with title from Arduino String object
+// Constructor with title from Arduino String object. A String without text,
+// as one that found no memory, leaves the screen without a title, as nullptr
+// does, and is logged as setTitle() logs one, while the stack has room for
+// the line. The logger is the one the screen took from M1Shield.
 LoggerScreen::LoggerScreen(String title) : LoggerScreen(title.c_str())
 {
+    if (title.c_str() == nullptr && ILogger::isSet(getLogger()))
+    {
+        _logAllocFailure(F("LoggerScreen[%s]: LoggerScreen(): a String argument has no text, as when it found no memory"));
+    }
 }
 
 // Constructor with title from FlashString

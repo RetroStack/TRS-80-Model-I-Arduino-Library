@@ -542,9 +542,17 @@ void MenuScreen::setMenuItems(const String *menuItems, uint8_t menuItemCount)
         return;
     }
 
+    // A String without text leaves its row empty, as nullptr does, and the
+    // call says so once, while the stack has room for the line
+    bool withoutText = false;
     for (uint8_t i = 0; i < menuItemCount; i++)
     {
         items[i] = menuItems[i].c_str();
+        withoutText = withoutText || items[i] == nullptr;
+    }
+    if (withoutText && ILogger::isSet(getLogger()))
+    {
+        _logAllocFailure(F("MenuScreen[%s]: setMenuItems(): a String argument has no text, as when it found no memory"));
     }
 
     setMenuItems(items, menuItemCount);

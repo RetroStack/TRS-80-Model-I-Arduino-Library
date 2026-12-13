@@ -2087,6 +2087,58 @@ static void testStringWithoutText()
     M1Shield.setScreen(new BlankScreen());
 }
 
+// The String forms of the lists and the String constructor of LoggerScreen,
+// given a String without text: each leaves its place empty, as nullptr does,
+// and logs one line for the call that says so
+static void testStringListsWithoutText()
+{
+    printf("a String without text in a list or in the title of a logger screen\n");
+
+    static CallLogger logger;
+    startShield("A", 320, 240);
+    MenuProbe *menu = new MenuProbe("Menu");
+    M1Shield.setScreen(menu);
+    menu->setLogger(logger);
+    takeCalls();
+
+    const String items[] = {String("One"), String::invalid(), String::invalid()};
+    menu->setMenuItems(items, 3);
+    std::string calls = takeCalls();
+    CHECK(countOf(calls, "A log MenuScreen[Menu]: setMenuItems(): a String argument has no text, as when it found no memory\n") == 1 && countOf(calls, " log ") == 1,
+          "setMenuItems() logs one line for the call, however many of its Strings have no text");
+    CHECK(strcmp(menu->item(0), "One") == 0 && menu->item(1) == nullptr && menu->item(2) == nullptr, "and their rows stay empty, as with nullptr");
+    const String good[] = {String("One"), String("Two")};
+    menu->setMenuItems(good, 2);
+    CHECK(countOf(takeCalls(), "has no text") == 0, "Strings with text log no such line");
+
+    ButtonProbe *buttons = new ButtonProbe("Buttons");
+    M1Shield.setScreen(buttons);
+    buttons->setLogger(logger);
+    takeCalls();
+    const String labels[] = {String("A"), String::invalid()};
+    buttons->setButtonItems(labels, 2);
+    calls = takeCalls();
+    CHECK(countOf(calls, "A log ContentScreen[Buttons]: setButtonItems(): a String argument has no text, as when it found no memory\n") == 1 && countOf(calls, " log ") == 1,
+          "setButtonItems() logs the line once as well");
+    buttons->setButtonItems(good, 2);
+    CHECK(countOf(takeCalls(), "has no text") == 0, "and none for labels with text");
+
+    static KeptLines &shieldLog = *new KeptLines; // M1Shield keeps a reference to it
+    M1Shield.setLogger(shieldLog);
+    shieldLog.lines.clear();
+    LoggerScreen *untitled = new LoggerScreen(String::invalid());
+    CHECK(untitled->getTitle() == nullptr, "a logger screen built from a String without text has no title, as one built from nullptr");
+    checkText(shieldLog.lines, "3 LoggerScreen[Unknown]: LoggerScreen(): a String argument has no text, as when it found no memory\n",
+              "and logs the line to the logger it took from M1Shield");
+    shieldLog.lines.clear();
+    LoggerScreen *titled = new LoggerScreen(String("Log"));
+    CHECK(titled->getTitle() != nullptr && strcmp(titled->getTitle(), "Log") == 0 && shieldLog.lines.empty(), "one built from a String with text has that title and logs nothing");
+    delete untitled;
+    delete titled;
+    shieldLog.mute();
+    M1Shield.setScreen(new BlankScreen());
+}
+
 // A console that notes what reaches it, and runs what a test hooks in after
 // its loop(), as a subclass that prints there does
 class ConsoleProbe : public ConsoleScreen
@@ -2435,6 +2487,7 @@ void testScreenFlow()
     testMenuUnderError();
     testFittedLineEnds();
     testStringWithoutText();
+    testStringListsWithoutText();
     testHeldThroughDialog();
     testTimedPageButtons();
     testDialogAnswerLogged();

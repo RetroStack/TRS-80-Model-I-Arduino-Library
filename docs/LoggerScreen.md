@@ -34,7 +34,7 @@ explicit LoggerScreen(decltype(nullptr));
 ~LoggerScreen() override;
 ```
 
-Creates a logger screen with a title, given as a C-string, as an Arduino `String` or as a text from flash. Without an argument the title is "Logger". `nullptr` gives no title, as a null C string does; the `decltype(nullptr)` form keeps that call from being ambiguous. The screen starts with white text of size 1 on black, color coding on, no buffer, and the paging mode `PAGING_AUTO_CLEAR`. The time of its lines counts from this moment.
+Creates a logger screen with a title, given as a C-string, as an Arduino `String` or as a text from flash. Without an argument the title is "Logger". `nullptr` gives no title, as a null C string does; the `decltype(nullptr)` form keeps that call from being ambiguous. A `String` without text, as one that found no memory, gives no title either and logs an error, as `setTitle()` does, to the logger the screen took from `M1Shield`: `LoggerScreen[Unknown]: LoggerScreen(): a String argument has no text, as when it found no memory`. The screen starts with white text of size 1 on black, color coding on, no buffer, and the paging mode `PAGING_AUTO_CLEAR`. The time of its lines counts from this moment.
 
 The destructor frees the buffer. It does not delete the adapter of [`asLogger()`](#ilogger-compatibility): it detaches it, and keeps it for [`attachLogger()`](#ilogger-compatibility) of a later screen while no other adapter waits.
 

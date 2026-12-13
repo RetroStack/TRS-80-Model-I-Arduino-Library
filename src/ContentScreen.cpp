@@ -1237,9 +1237,17 @@ void ContentScreen::setButtonItems(const String *buttonItems, uint8_t buttonItem
         return;
     }
 
+    // A String without text leaves its label empty, as nullptr does, and the
+    // call says so once
+    bool withoutText = false;
     for (uint8_t i = 0; i < buttonItemCount; i++)
     {
         items[i] = buttonItems[i].c_str();
+        withoutText = withoutText || items[i] == nullptr;
+    }
+    if (withoutText && ILogger::isSet(getLogger()))
+    {
+        _logAllocFailure(F("ContentScreen[%s]: setButtonItems(): a String argument has no text, as when it found no memory"));
     }
 
     setButtonItems(items, buttonItemCount);

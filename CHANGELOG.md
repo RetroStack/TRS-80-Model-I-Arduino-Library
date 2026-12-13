@@ -384,6 +384,18 @@ date and title.
   `begin()`, which holds only for a name the logger keeps. Sketches with
   an `SDCardLogger` take 80 bytes more flash, 21 of them text; the two
   lines share the rest of their text.
+- **Screens:** the `String` forms of `setMenuItems()` and
+  `setButtonItems()` and the `String` constructor of `LoggerScreen` took a
+  `String` without text, as one that found no memory, for `nullptr`
+  without a word: a row or a label stayed empty, and a logger screen had no
+  title and logged as `Unknown`, while `setTitle()`, `notify()` and the
+  other `String` forms log one error since 2.4.0. They now log the same
+  error, `<Class>[<screen>]: <function>(): a String argument has no text,
+  as when it found no memory`, once per call, skipped and counted while
+  less than 800 bytes are free between the heap and the stack; the rows,
+  labels and title are as before. No example uses these forms; a sketch
+  with a logger that does takes about 46 to 48 bytes of code and the 90
+  bytes of the line for each, one without a logger nothing.
 
 ### Added
 
