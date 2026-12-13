@@ -1,5 +1,26 @@
 # TRS-80 Model1 - Changelog
 
+## Unreleased
+
+What the fifth review of the whole library changed: the heap kept clear of
+the stack, the bus kept from a Model I in reset, the hints and texts of
+small panels, fixes across the screens, files and loggers, and the docs
+made to agree with the code. A bullet that ends with "Bench check owed."
+describes a change only a Model I, a panel, a stick or a card on the
+bench can confirm; extras/bench/README.md lists each one under Checks
+Owed by 2.5.0 Changes. The release commit gives this entry its version,
+date and title.
+
+### Breaking
+
+### Fixed
+
+### Added
+
+### Changed
+
+### Docs
+
 ## 2.4.1 - 12 December 2026 - Open Items of the Fourth Sweep
 
 The items 2.4.0 left open, closed in one revision. Nothing is breaking: a
@@ -190,14 +211,13 @@ GFX Library, SSD1306 and SH110X among them change the size of no sketch.
   table, no other card mounted until reset, and `FileBrowser` showed "No SD
   card"; a FAT16 card without a partition table left its layout behind, so
   a card swapped in for it could be mounted with that layout and writes
-  landed in the wrong places.
-  A mount that succeeds now empties that block, and `SDCard.getStatus()`,
-  which `M1Shield.getSDCardStatus()` and `SDCardLogger::begin()` call,
-  empties it and mounts once more when the card answers and the mount
-  fails. A block not yet written when a card is pulled during a write is
-  still written to the next card that mounts: put the same card back, or
-  reset before another card goes in (`docs/SDCard.md`, Card Swaps). Bench
-  check owed.
+  landed in the wrong places. A mount that succeeds now empties that block,
+  and `SDCard.getStatus()`, which `M1Shield.getSDCardStatus()` and
+  `SDCardLogger::begin()` call, empties it and mounts once more when the
+  card answers and the mount fails. A block not yet written when a card is
+  pulled during a write is still written to the next card that mounts: put
+  the same card back, or reset before another card goes in
+  (`docs/SDCard.md`, Card Swaps). Bench check owed.
 - **Loggers:** `docs/ILogger.md` called the `_logFormatted()` override of a
   logger of your own optional, and offered `_format()` for its level
   methods. A logger that took both recursed on its first line until the
