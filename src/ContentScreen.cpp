@@ -44,12 +44,13 @@ static const char *textOrEmpty(const char *text)
 
 // Log that there is no memory for the copy of a text that a dialog was to
 // show, while there is the stack for the line. The lines of the two functions
-// differ in the name of the function.
-static void logNoTextMemory(ILogger *logger, const char *screen, const __FlashStringHelper *function)
+// differ in the name of the function and in what the call answers: outcome is
+// empty for an alert and names the left choice for a confirmation.
+static void logNoTextMemory(ILogger *logger, const char *screen, const __FlashStringHelper *function, const __FlashStringHelper *outcome)
 {
     if (ILogger::isSet(logger) && canLogAllocFailure(logger))
     {
-        logger->errF(F("ContentScreen[%s]: %S(): cannot allocate the text; nothing shown"), screen, function);
+        logger->errF(F("ContentScreen[%s]: %S(): cannot allocate the text; it is not shown%S"), screen, function, outcome);
     }
 }
 
@@ -68,11 +69,18 @@ static inline __attribute__((always_inline)) void logNoStringText(ILogger *logge
 }
 
 // Log that a dialog was asked for on a screen that is not open, where it is
-// not shown and not answered
-static void logNotOpen(ILogger *logger, const char *screen, const __FlashStringHelper *function, const char *text)
+// not shown and not waited for; outcome as for logNoTextMemory()
+static void logNotOpen(ILogger *logger, const char *screen, const __FlashStringHelper *function, const char *text, const __FlashStringHelper *outcome)
 {
-    ILogger::logErrF(logger, F("ContentScreen[%s]: %S(): the screen is not open; '%s' not shown"), screen, function, text);
+    ILogger::logErrF(logger, F("ContentScreen[%s]: %S(): the screen is not open; '%s' is not shown%S"), screen, function, text, outcome);
 }
+
+// Said when a back screen factory returns nullptr: an error about a failed
+// allocation where the factory took its context, a debug line where it did not
+static const char BACK_NOT_CREATED[] PROGMEM = "ContentScreen[%s]: _handleBackAction(): the back screen was not created; this screen stays";
+
+// What a confirmation that is not shown answers, as its line says
+static const char LEFT_ANSWERED[] PROGMEM = "; the left choice is answered";
 
 // Constructor
 ContentScreen::ContentScreen() : Screen(),
@@ -341,7 +349,7 @@ Screen *ContentScreen::_handleBackAction(ActionTaken action)
 
     if (backScreen == nullptr)
     {
-        _logAllocFailure(F("ContentScreen[%s]: _handleBackAction(): the back screen was not created; this screen stays"));
+        const __FlashStringHelper *line = (const __FlashStringHelper *)BACK_NOT_CREATED;
 
         // A factory that took its context and built nothing leaves this
         // screen without a way back, and its footer says so. The factories
@@ -349,8 +357,18 @@ Screen *ContentScreen::_handleBackAction(ActionTaken action)
         // that, as a file browser does that cannot build a viewer.
         if (context != nullptr)
         {
+            _logAllocFailure(line);
             _refreshFooter();
             notifyF(uiText(UI_TEXT_NO_MEMORY));
+        }
+        // A factory without a context returns nullptr to keep this screen,
+        // as ContentScreen.md says, and is asked again by the next press: a
+        // debug line, not one about a failed allocation. It waits for the
+        // stack all the same, since a factory of new (std::nothrow) returns
+        // nullptr without memory as well, but is not counted.
+        else if (ILogger::isSet(getLogger()) && hasAllocFailureLogStack())
+        {
+            getLogger()->debugF(line, _logName());
         }
     }
 
@@ -2054,7 +2072,7 @@ void ContentScreen::alert(const char *text)
 
     if (!isActive())
     {
-        logNotOpen(getLogger(), _logName(), F("alert"), text);
+        logNotOpen(getLogger(), _logName(), F("alert"), text, F(""));
         return;
     }
 
@@ -2109,7 +2127,7 @@ void ContentScreen::alertF(const __FlashStringHelper *text)
     FlashBuffer copy(text);
     if (!copy.valid())
     {
-        logNoTextMemory(getLogger(), _logName(), F("alertF"));
+        logNoTextMemory(getLogger(), _logName(), F("alertF"), F(""));
         return; // Failed allocation
     }
 
@@ -2125,7 +2143,7 @@ ConfirmResult ContentScreen::confirm(const char *text, const char *leftText, con
 
     if (!isActive())
     {
-        logNotOpen(getLogger(), _logName(), F("confirm"), text);
+        logNotOpen(getLogger(), _logName(), F("confirm"), text, (const __FlashStringHelper *)LEFT_ANSWERED);
         return CONFIRM_LEFT;
     }
 
@@ -2304,7 +2322,7 @@ ConfirmResult ContentScreen::confirmF(const __FlashStringHelper *text, const __F
 
     if (!textCopy.valid() || (leftText != nullptr && !leftCopy.valid()) || (rightText != nullptr && !rightCopy.valid()))
     {
-        logNoTextMemory(getLogger(), _logName(), F("confirmF"));
+        logNoTextMemory(getLogger(), _logName(), F("confirmF"), (const __FlashStringHelper *)LEFT_ANSWERED);
 
         return CONFIRM_LEFT; // Default to left/cancel for safety
     }

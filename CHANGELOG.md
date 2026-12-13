@@ -489,6 +489,20 @@ date and title.
   every run, then ComprehensiveROM's Integrity check and ComprehensiveRAM;
   the hardware report form asks which of them were done. Sketches with a
   logger that call `identifyROM()` take 24 bytes more flash for the text.
+- **Screens:** a back screen factory without a context that returns
+  `nullptr`, the documented way to stay on a screen, was logged as an error
+  about a failed allocation at every press of Menu, and counted among the
+  lines skipped while less than 800 bytes are free between the heap and the
+  stack. It is now a debug line with the same words, skipped there but not
+  counted; a factory that took its context and built nothing is still that
+  error, with "Out of memory" on the display. The refusals of the dialogs
+  word their outcome alike, `'<text>' is not shown` on a screen that is not
+  open and `it is not shown` without memory for the copy, and those of
+  `confirm()` and `confirmF()` end in `; the left choice is answered`.
+  Sketches without a logger are unchanged. With one, the examples whose
+  screens lead back take 72 to 86 bytes more flash, CompositeLogger 142 as
+  it links `debugF()` for the line; a sketch with dialogs about 40 bytes of
+  code and 40 of text.
 
 ### Docs
 

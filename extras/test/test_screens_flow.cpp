@@ -1380,37 +1380,99 @@ static void testDialogAnswerLogged()
     calls = takeCalls();
     const size_t right = calls.find("A log ContentScreen[Probe]: confirm(): 'Delete file?' answered with the right choice 'OK'\n");
     CHECK(right != std::string::npos && right > calls.rfind(footer), "and the right choice");
+
+    // A dialog asked of a screen that is not open is refused with an error
+    // that says what the sketch is answered
+    static KeptLines kept;
+    ProbeScreen closed("Closed");
+    closed.setLogger(kept);
+    closed.alert("Nobody sees this");
+    const bool answeredLeft = closed.confirm("Delete file?") == CONFIRM_LEFT && closed.confirm(String("Format card?")) == CONFIRM_LEFT;
+    CHECK(answeredLeft, "confirm() on a screen that is not open answers the left choice");
+    checkText(kept.lines,
+              "3 ContentScreen[Closed]: alert(): the screen is not open; 'Nobody sees this' is not shown\n"
+              "3 ContentScreen[Closed]: confirm(): the screen is not open; 'Delete file?' is not shown; the left choice is answered\n"
+              "3 ContentScreen[Closed]: confirm(): the screen is not open; 'Format card?' is not shown; the left choice is answered\n",
+              "the line of a refused alert says the text is not shown, and that of a refused confirm() also that the left choice is answered, the String form as well");
+    takeEvents();
 }
 
 static void testAllocFailureLog()
 {
     printf("a line about a failed allocation\n");
 
-    // A factory without a context that builds nothing logs that on each press
-    static CallLogger logger;
+    // A factory that took its context and built nothing failed for want of
+    // memory, as the factories of the library do: an error on each press
+    static int context;
+    static KeptLines kept;
     startShield("A", 320, 240);
     ProbeScreen *probe = openProbe("Probe");
-    probe->setLogger(logger);
-    probe->setBackScreen([](void *) -> Screen * { return nullptr; });
-    takeCalls();
-    const std::string line = "A log ContentScreen[Probe]: _handleBackAction(): the back screen was not created; this screen stays\n";
+    probe->setLogger(kept);
+    auto pressBack = [probe]()
+    {
+        probe->setBackScreen([](void *) -> Screen * { return nullptr; }, &context);
+        press(FAKE_PIN_MENU);
+        probe->dismissNotification();
+    };
+    const std::string line = "3 ContentScreen[Probe]: _handleBackAction(): the back screen was not created; this screen stays\n";
 
-    press(FAKE_PIN_MENU);
-    checkText(takeCalls(), line, "with room between the heap and the stack the line is logged");
+    pressBack();
+    checkText(kept.errors(), line, "with room between the heap and the stack the line is logged");
 
+    kept.lines.clear();
     fakeHeapStackGap() = 799;
-    press(FAKE_PIN_MENU);
-    press(FAKE_PIN_MENU);
-    CHECK(takeCalls().empty(), "with less room than the deepest logging path needs and a margin, 800 bytes, it is not logged: its frames would reach into the heap");
+    pressBack();
+    pressBack();
+    CHECK(kept.errors().empty(), "with less room than the deepest logging path needs and a margin, 800 bytes, it is not logged: its frames would reach into the heap");
     fakeHeapStackGap() = 800;
-    press(FAKE_PIN_MENU);
-    checkText(takeCalls(), "A log utils: canLogAllocFailure(): lines about a failed allocation skipped for want of memory: 2\n" + line, "the next one that has room is logged behind a line that counts the ones that were not");
-    press(FAKE_PIN_MENU);
-    checkText(takeCalls(), line, "and the count starts over");
+    pressBack();
+    checkText(kept.errors(), "3 utils: canLogAllocFailure(): lines about a failed allocation skipped for want of memory: 2\n" + line,
+              "the next one that has room is logged behind a line that counts the ones that were not");
+    kept.lines.clear();
+    pressBack();
+    checkText(kept.errors(), line, "and the count starts over");
 
     fakeHeapStackGap() = 8192;
-    probe->setBackScreen(nullptr);
     takeEvents();
+    takeCalls();
+}
+
+static void testBackFactoryStays()
+{
+    printf("a back factory without a context that builds nothing in the log\n");
+
+    // Such a factory returns nullptr to keep the screen, as ContentScreen.md
+    // says: a debug line on each press, not a failed allocation
+    static KeptLines kept;
+    startShield("A", 320, 240);
+    ProbeScreen *probe = openProbe("Probe");
+    probe->setLogger(kept);
+    probe->setBackScreen([](void *) -> Screen * { return nullptr; });
+    const std::string line = "0 ContentScreen[Probe]: _handleBackAction(): the back screen was not created; this screen stays\n";
+
+    press(FAKE_PIN_MENU);
+    press(FAKE_PIN_MENU);
+    checkText(kept.lines, line + line, "a factory without a context that builds nothing gets a debug line on each press, not an error");
+
+    kept.lines.clear();
+    fakeHeapStackGap() = 799;
+    press(FAKE_PIN_MENU);
+    CHECK(kept.lines.empty(), "it waits for the stack all the same, as a factory of new (std::nothrow) returns nullptr without memory as well");
+    fakeHeapStackGap() = 800;
+    press(FAKE_PIN_MENU);
+    checkText(kept.lines, line, "and the press it skipped is not counted among the lines about a failed allocation");
+
+    static int context;
+    kept.lines.clear();
+    probe->setBackScreen([](void *) -> Screen * { return nullptr; }, &context);
+    press(FAKE_PIN_MENU);
+    checkText(kept.errors(), "3 ContentScreen[Probe]: _handleBackAction(): the back screen was not created; this screen stays\n",
+              "so the next failed allocation is logged with no count in front of it");
+
+    fakeHeapStackGap() = 8192;
+    probe->dismissNotification();
+    takeEvents();
+    takeCalls();
 }
 
 static void testButtonActivationLogged()
@@ -2492,6 +2554,7 @@ void testScreenFlow()
     testTimedPageButtons();
     testDialogAnswerLogged();
     testAllocFailureLog();
+    testBackFactoryStays();
     testRecoveryLogged();
     testButtonActivationLogged();
     testLoggerReplayAgain();
