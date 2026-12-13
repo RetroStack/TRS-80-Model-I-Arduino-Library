@@ -35,7 +35,7 @@ enum LEDColor
 // Hardware abstraction layer for the TRS-80 Model I Arduino Shield
 class M1ShieldClass
 {
-    friend class ContentScreen; // Calls _wasJoystickMovedAside()
+    friend class ContentScreen; // Calls _wasJoystickMovedAside() and _pollPresses()
 
 private:
     Screen *_screen;                   // Currently active screen
@@ -52,6 +52,7 @@ private:
 
     bool _isButtonDown(InputButton button) const; // Current level of a button, shared by every is*Pressed()
     bool _wasPressed(InputButton button);         // Edge detection shared by every was*Pressed()
+    uint16_t _pollPresses(uint16_t actions);      // Poll once each the buttons named by their bits of ActionTaken, as was*Pressed() does, and return the bits of those that report a press
     JoystickDirection _wasJoystickMovedAside();   // As wasJoystickMoved(), for a direction with a left or right part: straight up or down is followed, not taken, and a lean from it into the diagonal beside it is a new direction
 
     bool _applyPendingScreen(const __FlashStringHelper *function); // Switch to the screen asked for, unless a call into the current one is still running; the log lines name the function, held in flash, that makes the switch

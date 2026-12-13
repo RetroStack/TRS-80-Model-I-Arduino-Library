@@ -1839,24 +1839,7 @@ void ContentScreen::_restoreOverlayContent(uint16_t top, uint16_t height)
 // wait begins does not answer it.
 uint16_t ContentScreen::_pollButtons(uint16_t buttons)
 {
-    uint16_t pressed = 0;
-
-    if ((buttons & BUTTON_MENU) && M1Shield.wasMenuPressed())
-        pressed |= BUTTON_MENU;
-    if ((buttons & BUTTON_SELECT) && M1Shield.wasSelectPressed())
-        pressed |= BUTTON_SELECT;
-    if ((buttons & BUTTON_LEFT) && M1Shield.wasLeftPressed())
-        pressed |= BUTTON_LEFT;
-    if ((buttons & BUTTON_RIGHT) && M1Shield.wasRightPressed())
-        pressed |= BUTTON_RIGHT;
-    if ((buttons & BUTTON_UP) && M1Shield.wasUpPressed())
-        pressed |= BUTTON_UP;
-    if ((buttons & BUTTON_DOWN) && M1Shield.wasDownPressed())
-        pressed |= BUTTON_DOWN;
-    if ((buttons & BUTTON_JOYSTICK) && M1Shield.wasJoystickPressed())
-        pressed |= BUTTON_JOYSTICK;
-
-    return pressed;
+    return M1Shield._pollPresses(buttons);
 }
 
 // Poll the stick once and say on which side of the center a direction it has

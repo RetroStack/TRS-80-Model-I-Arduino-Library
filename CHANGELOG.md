@@ -596,6 +596,11 @@ date and title.
   every bus cycle is unchanged. Sketches with a logger that take the bus
   take 106 to 116 bytes less flash, SerialLogger and SupportReport 72 to
   74, the other sketches that take the bus 6.
+- **Screens:** `_pollButtons()`, the wait of `alert()`, `confirm()` and a
+  console page, reads the buttons through the shield's own table of them,
+  by a private helper of `M1Shield`, rather than through seven polls
+  written out. Each button named is polled once, as before. Sketches with
+  a dialog or a console take 48 to 54 bytes less flash.
 
 ### Docs
 

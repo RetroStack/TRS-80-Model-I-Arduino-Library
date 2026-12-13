@@ -1087,6 +1087,23 @@ bool M1ShieldClass::_wasPressed(InputButton button)
     return inputButtonStep(_input, button, _isButtonDown(button), (uint16_t)millis());
 }
 
+// Poll once each the buttons named by their bits of ActionTaken, as
+// was*Pressed() does, and return the bits of those that report a press. The
+// order does not matter: a poll advances the state of its own button only.
+uint16_t M1ShieldClass::_pollPresses(uint16_t actions)
+{
+    uint16_t pressed = 0;
+    for (uint8_t button = 0; button < INPUT_BUTTON_COUNT; button++)
+    {
+        const uint16_t action = pgm_read_word(&BUTTONS[button].action);
+        if ((actions & action) != 0 && _wasPressed(static_cast<InputButton>(button)))
+        {
+            pressed |= action;
+        }
+    }
+    return pressed;
+}
+
 // --- Button Input ---
 
 // Check if menu button is currently pressed
