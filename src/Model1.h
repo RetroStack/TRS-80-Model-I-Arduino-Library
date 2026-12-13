@@ -58,10 +58,10 @@ private:
     void _driveAddress(uint16_t address); // Put the address of a memory or I/O cycle on the address bus; a bus that is not writable is left undriven and, with a logger set, noted
     void _driveData(uint8_t data);        // Put the data of a write cycle on the data bus; a bus that is not writable is left undriven and, with a logger set, noted
 
-    void _initSystemControlSignals();      // Initialize system control signal pins
+    void _releaseSystemControlSignals();   // Make SYS_RES* and INT_ACK* inputs without pull-up, as end() leaves them, and so begin(), which calls end() first: the Model 1 drives both, this board never does
     uint16_t _findControlLinesHeldLow();   // Read TEST*, WAIT* and INT* on their pull-ups at begin(); the warning bits of those another device holds low
-    void _initExternalControlSignals();    // Initialize external control signal pins
-    void _releaseExternalControlSignals(); // Deassert external control signals and make their pins inputs
+    void _initExternalControlSignals();    // Put INT*, TEST* and WAIT* in their released state: inputs with the pull-up on
+    void _releaseExternalControlSignals(); // Deassert INT*, TEST* and WAIT* and leave their pins inputs without pull-up, as before begin()
 
     void _setupMemoryRefreshTimer1();  // Configure timer 1 for memory refresh
     void _setupMemoryRefreshTimer2();  // Configure timer 2 for memory refresh

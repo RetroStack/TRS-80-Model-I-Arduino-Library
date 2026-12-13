@@ -299,7 +299,7 @@ void Model1Class::end()
     // WAIT* and INT* may still be asserted. SYS_RES* and INT_ACK* become
     // inputs without pull-up as well, whatever Model1LowLevel made them.
     _releaseExternalControlSignals();
-    _initSystemControlSignals();
+    _releaseSystemControlSignals();
     _begun = false;
 
     // The refresh interrupt is masked by now; the timer goes back as well
@@ -983,8 +983,9 @@ bool Model1Class::writeIO(uint8_t address, uint8_t data)
 // ----------------------------------------
 
 // Make the system control signals inputs without pull-up: the Model I drives
-// both lines, and this board never does
-void Model1Class::_initSystemControlSignals()
+// both lines, and this board never does. end() calls it, and begin() through
+// the end() it starts with.
+void Model1Class::_releaseSystemControlSignals()
 {
     // Inputs first: a latch written low on an output would drive the line low
     Model1LowLevel::configWriteSYS_RES(INPUT);
