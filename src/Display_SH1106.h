@@ -1,5 +1,5 @@
 /*
- * Display_SH1106.h - Factory for creating SH1106 display instances
+ * Display_SH1106.h - Display provider for SH1106 panels of 128x64, on I2C or SPI
  * Supports both SPI and I2C communication protocols
  *
  * Usage:

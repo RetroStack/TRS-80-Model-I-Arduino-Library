@@ -1,5 +1,5 @@
 /*
- * Display_SSD1306.h - Factory for creating SSD1306 display instances
+ * Display_SSD1306.h - Display provider for SSD1306 panels of 128x64, on I2C or SPI
  * Supports both SPI and I2C communication protocols
  *
  * Usage:

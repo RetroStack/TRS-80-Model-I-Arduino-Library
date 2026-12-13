@@ -265,6 +265,20 @@ date and title.
   neither of which was true. `display()` now pushes that panel, as the
   accessors answer for it, and returns what the push returns. Sketches with
   a display grow by 12 to 38 bytes of flash.
+- **M1Shield:** `addDisplay()` and `begin(provider)` took a provider that
+  another render target drew through already. A provider owns one driver,
+  and the second `create()` took it from the first panel: with one
+  `Display_ST7789_320x240` object for the shield panel and an added one,
+  the shield panel froze on its last picture and the added one got every
+  frame twice, and nothing was logged. Both now refuse such a provider
+  before the panel is touched, with `M1Shield: addDisplay(): display '...'
+  not added; its provider draws another render target already; give each
+  panel a provider of its own` (or `begin()`); `begin(provider)` given
+  again the provider of the panel it replaces is taken as before. The
+  headers of `DisplayProvider` and of the providers call them providers,
+  not factories, and name the size and bus of their panels. Sketches with
+  a display grow by 44 to 60 bytes of flash, those with a logger on
+  `M1Shield` by 102 to 146, as they keep the new line.
 
 ### Added
 

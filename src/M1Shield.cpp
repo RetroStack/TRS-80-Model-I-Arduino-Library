@@ -440,7 +440,22 @@ bool M1ShieldClass::_initPanel(DisplayRenderTarget &target, int8_t cs, int8_t dc
     const __FlashStringHelper *reason = nullptr;
     bool loggable = true;
 
-    if (!_renderManager.insertRenderTarget(&target, index))
+    // A provider owns the one driver it draws through: a second target on
+    // it would take that panel away from the first. Tested before the
+    // target is registered, so that its panel is not touched.
+    const DisplayProvider *provider = &target.getDisplayProvider();
+    uint8_t i = 0;
+    RenderTarget *other;
+    while ((other = _renderManager.getRenderTarget(i)) != nullptr && (other == &target || other->getProvider() != provider))
+    {
+        i++;
+    }
+
+    if (other != nullptr)
+    {
+        reason = F("its provider draws another render target already; give each panel a provider of its own");
+    }
+    else if (!_renderManager.insertRenderTarget(&target, index))
     {
         // The registry refuses a target it has, and any target when it is full
         reason = (_renderManager.getRenderTargetCount() < RenderManager::MAX_RENDER_TARGETS)

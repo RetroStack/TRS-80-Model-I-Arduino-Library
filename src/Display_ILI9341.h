@@ -1,5 +1,5 @@
 /*
- * Display_ILI9341.h - Factory for creating ILI9341 display instances
+ * Display_ILI9341.h - Display provider for ILI9341 panels of 320x240, on SPI
  * Authors: Marcel Erz (RetroStack)
  * Released under the MIT License.
  */

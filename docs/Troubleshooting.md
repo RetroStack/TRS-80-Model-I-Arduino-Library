@@ -63,6 +63,7 @@ Open the serial monitor at 115200 baud and reset the board.
    - `M1Shield: begin(): display '...' not added; cannot create the panel`
    - `M1Shield: begin(): display '...' not added; it is registered already`
    - `M1Shield: begin(): display '...' not added; no room for another render target`
+   - `M1Shield: begin(): display '...' not added; its provider draws another render target already; give each panel a provider of its own`: a panel added with `addDisplay()` uses that provider object; declare one for each panel
 
    When memory is nearly gone, with less than 800 bytes between the heap and the stack, the line about the render target is skipped, and so is the one of a panel that cannot be created, which may have found no memory for its driver or its framebuffer, and the next line about a failed allocation that has room comes behind `utils: canLogAllocFailure(): lines about a failed allocation skipped for want of memory: N`.
 

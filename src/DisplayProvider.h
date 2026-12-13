@@ -1,5 +1,5 @@
 /*
- * DisplayProvider.h - Factory for creating display instances
+ * DisplayProvider.h - The interface of a display provider: one panel, its driver, its drawing surface and its colors
  * Authors: Marcel Erz (RetroStack)
  * Released under the MIT License.
  */
@@ -9,6 +9,10 @@
 
 #include <Adafruit_GFX.h>
 
+// The interface between the library and one display panel: creates and frees
+// the one driver it draws through, hands out its Adafruit_GFX, pushes what was
+// drawn, converts colors and reports its name and size. Each panel needs a
+// provider object of its own.
 class DisplayProvider
 {
 public:

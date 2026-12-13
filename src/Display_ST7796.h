@@ -1,5 +1,5 @@
 /*
- * Display_ST7796.h - Factory for creating ST7796 display instances
+ * Display_ST7796.h - Display provider for ST7796S panels of 480x320, on SPI
  * Authors: Marcel Erz (RetroStack)
  * Released under the MIT License.
  */

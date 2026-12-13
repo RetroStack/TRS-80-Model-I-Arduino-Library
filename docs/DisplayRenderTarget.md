@@ -69,6 +69,8 @@ bool display() override;
 
 Use `M1Shield.addDisplay()` rather than registering the target directly: it validates the pins and calls `begin()` on the target, neither of which `RenderManager::addRenderTarget()` does. It refuses a pin of the Model I bus and a pin the shield uses itself; see [addDisplay()](M1Shield.md#bool-adddisplaydisplayrendertarget-target-int8_t-cs-int8_t-dc-int8_t-rst---1) for the pins that are free.
 
+Each panel needs a provider object of its own, also two panels of one kind. A provider owns the one driver it draws through, and a second `create()` would take it from the first panel: `addDisplay()` refuses a target whose provider another render target draws through already, and `begin(provider)` refuses a provider that an added panel uses, each with an error that says so.
+
 A second panel must not share the primary's reset line. `begin()` pulses the reset pin it is given, which would reset the primary panel and leave it blank with nothing to initialize it again. `addDisplay()` refuses that pin rather than letting it happen; pass `-1` for a panel with no reset line of its own.
 
 Two SPI panels share the data and clock lines of the SPI bus. Each needs a chip-select and a data/command pin of its own. `addDisplay()` refuses a pin given twice in one call, a chip select that is the data/command pin or a reset pin that is one of them, and a panel on SPI given `-1` for its data/command pin is not created.

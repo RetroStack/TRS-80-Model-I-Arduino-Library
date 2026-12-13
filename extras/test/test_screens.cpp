@@ -518,6 +518,45 @@ static void testAddDisplayPinTwice()
     log.mute();
 }
 
+// A provider owns the one driver it draws through: addDisplay() and
+// begin(provider) refuse one that another render target draws through
+// already, before the panel is touched, and begin(provider) takes the
+// provider of the panel it replaces
+static void testProviderShared()
+{
+    printf("a provider that backs a display already\n");
+
+    static KeptLines &log = *new KeptLines;
+    FakeDisplay &panel = startShield("A", 320, 240);
+    M1Shield.setLogger(log);
+    RenderManager &targets = M1Shield.getRenderManager();
+    DisplayRenderTarget second(panel);
+    log.lines.clear();
+    takeCalls();
+    CHECK(!M1Shield.addDisplay(second, 5, 6, -1) && targets.getRenderTargetCount() == 1 && takeCalls().empty(),
+          "addDisplay() of a target on the provider of begin(provider) is refused before the panel is touched: no second create");
+    checkText(log.errors(), "3 M1Shield: addDisplay(): display 'A' not added; its provider draws another render target already; give each panel a provider of its own\n",
+              "with one error that says why");
+    log.lines.clear();
+
+    CHECK(M1Shield.begin(panel) && targets.getRenderTargetCount() == 1 && log.errors().empty(), "begin(provider) again with the provider of the panel it replaces is taken");
+
+    FakeDisplay other("B", 128, 64, true);
+    DisplayRenderTarget added(other);
+    CHECK(M1Shield.addDisplay(added, 5, 6, -1) && targets.getRenderTargetCount() == 2, "a target on a provider of its own is added");
+    takeCalls();
+    log.lines.clear();
+    CHECK(!M1Shield.begin(other) && targets.getRenderTargetCount() == 1 && takeCalls().find("B create") == std::string::npos,
+          "begin(provider) of the provider an added target draws through is refused, and that panel is not created again");
+    checkText(log.errors(), "3 M1Shield: begin(): display 'B' not added; its provider draws another render target already; give each panel a provider of its own\n",
+              "with the same error");
+
+    targets.removeRenderTarget(&second);
+    targets.removeRenderTarget(&added);
+    M1Shield.begin(panel);
+    log.mute();
+}
+
 // A shield that goes away deletes the screen that was asked for last, also
 // one that its current screen asks for while it closes
 static void testShieldDeletesScreens()
@@ -1172,6 +1211,7 @@ int main(int argc, char **argv)
     testRelayPins();
     testAddDisplayBusPins();
     testAddDisplayPinTwice();
+    testProviderShared();
     testShieldDeletesScreens();
     testMissingDriver();
     testNullTextsOnScreens();

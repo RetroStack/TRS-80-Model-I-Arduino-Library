@@ -1,5 +1,5 @@
 /*
- * Display_HX8357.h - Factory for creating HX8357 display instances
+ * Display_HX8357.h - Display provider for HX8357D panels of 320x480, on SPI
  * Authors: Marcel Erz (RetroStack)
  * Released under the MIT License.
  */

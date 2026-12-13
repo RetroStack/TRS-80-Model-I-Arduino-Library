@@ -1,5 +1,5 @@
 /*
- * Display_ST7789_240x240.h - Factory for creating ST7789 240x240 display instances
+ * Display_ST7789_240x240.h - Display provider for ST7789 panels of 240x240, on SPI
  * Authors: Marcel Erz (RetroStack)
  * Released under the MIT License.
  */

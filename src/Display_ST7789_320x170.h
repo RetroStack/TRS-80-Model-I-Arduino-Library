@@ -1,5 +1,5 @@
 /*
- * Display_ST7789_320x170.h - Factory for creating ST7789 320x170 display instances
+ * Display_ST7789_320x170.h - Display provider for ST7789 panels of 320x170, on SPI
  * Authors: Marcel Erz (RetroStack)
  * Released under the MIT License.
  */

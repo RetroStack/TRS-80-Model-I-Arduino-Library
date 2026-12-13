@@ -1,5 +1,5 @@
 /*
- * Display_ST7735.h - Factory for creating ST7735 display instances
+ * Display_ST7735.h - Display provider for ST7735 panels of 160x128, on SPI
  * Authors: Marcel Erz (RetroStack)
  * Released under the MIT License.
  */
