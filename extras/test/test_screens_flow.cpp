@@ -1681,15 +1681,29 @@ static void testStringWithoutText()
     M1Shield.setScreen(new BlankScreen());
 }
 
-// A console that notes what reaches it
+// A console that notes what reaches it, and runs what a test hooks in after
+// its loop(), as a subclass that prints there does
 class ConsoleProbe : public ConsoleScreen
 {
 public:
+    std::function<void()> afterLoop; // Run after ConsoleScreen::loop()
+
     Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override
     {
         note("Console " + actionName(action));
         return ConsoleScreen::actionTaken(action, offsetX, offsetY);
     }
+
+    void loop() override
+    {
+        ConsoleScreen::loop();
+        if (afterLoop)
+        {
+            afterLoop();
+        }
+    }
+
+    void setBlocking(bool blocking) { _setPagingBlocking(blocking); }
 };
 
 // A button or a direction held through a dialog or a console page wait
@@ -1789,6 +1803,118 @@ static void testHeldThroughDialog()
     checkText(takeEvents(), "Console DOWN", "DOWN held through a console page wait, and 1 s after it, is not sent again");
 
     M1Shield.setScreen(new BlankScreen());
+}
+
+// The back screen of the consoles below: a probe named Back
+static Screen *backProbe(void *)
+{
+    return new ProbeScreen("Back");
+}
+
+// A console in PAGING_WAIT_TIMEOUT made the current screen, with Back as its
+// back screen or none, and nobody at the controls
+static ConsoleProbe *openTimedConsole(bool withBack)
+{
+    ConsoleProbe *console = new ConsoleProbe();
+    console->setPagingMode(PAGING_WAIT_TIMEOUT);
+    if (withBack)
+    {
+        console->setBackScreen(backProbe);
+    }
+    M1Shield.setScreen(console);
+    settle();
+    takeEvents();
+    takeCalls();
+    return console;
+}
+
+// A page that waits for its timeout polls every button: Menu leads back
+// where a back screen is set, and a button held past the wait stays out
+static void testTimedPageButtons()
+{
+    printf("the buttons on a console page that waits for its timeout\n");
+
+    startShield("A", 320, 240);
+
+    // 21 lines fill a page of 21; 25 need the next page as well, and the
+    // print waits at Line 22 for the timeout of 5 s
+    std::string page, lines;
+    for (unsigned line = 1; line <= 25; line++)
+    {
+        lines += "Line " + std::to_string(line) + "\n";
+        if (line == 21)
+        {
+            page = lines;
+        }
+    }
+
+    ConsoleProbe *console = openTimedConsole(true);
+    tapePress(500, FAKE_PIN_MENU);
+    unsigned long start = millis();
+    console->print(lines.c_str());
+    unsigned long waited = millis() - start;
+    const std::string texts = "|" + takeTexts() + "|";
+    CHECK(waited >= 500 && waited < 600 && !console->isWaitingForPaging(), "a tap of MENU 500 ms into the wait ends it, where a back screen is set, well before the timeout");
+    CHECK(texts.find("|L|i|n|e| |2|1|") != std::string::npos && texts.find("|L|i|n|e| |2|2|") == std::string::npos, "the rest of the text that waited is not drawn");
+    console->print("More\n");
+    CHECK(takeTexts().empty(), "nor is what is printed after it while the console is on its way back");
+    M1Shield.loop();
+    CHECK(M1Shield.getScreen() != console, "the next M1Shield.loop() leads back");
+    checkText(takeEvents(), "Back open", "to the back screen, with no MENU sent to actionTaken() of the console");
+
+    // A subclass that prints a page after ConsoleScreen::loop()
+    console = openTimedConsole(true);
+    console->print(page.c_str());
+    unsigned prints = 0;
+    console->afterLoop = [console, &page, &prints]
+    {
+        prints++;
+        console->print(page.c_str());
+    };
+    tapePress(500, FAKE_PIN_MENU);
+    start = millis();
+    M1Shield.loop();
+    waited = millis() - start;
+    CHECK(waited >= 500 && waited < 600 && prints == 1 && M1Shield.getScreen() == console, "the print of a subclass after ConsoleScreen::loop() waits on the full page until MENU ends the wait");
+    takeCalls();
+    start = millis();
+    M1Shield.loop();
+    CHECK(millis() == start && prints == 2 && M1Shield.getScreen() != console, "the next pass leads back, and the print the subclass makes in it returns at once");
+    CHECK(takeTexts().find("L|i|n|e") == std::string::npos, "and draws nothing");
+    checkText(takeEvents(), "Back open", "the back screen opens once");
+
+    // Without a back screen MENU does nothing there, and DOWN does not turn
+    // the page either; held past the timeout it is not sent afterwards
+    console = openTimedConsole(false);
+    console->print(page.c_str());
+    tapePress(300, FAKE_PIN_MENU);
+    fakeTape(500, FAKE_PIN_DOWN, LOW);
+    fakeTape(5600, FAKE_PIN_DOWN, HIGH);
+    start = millis();
+    console->print("Next\n");
+    waited = millis() - start;
+    CHECK(waited >= 5000 && waited < 5100, "without a back screen MENU and DOWN leave the page to its timeout");
+    idle(700);
+    checkText(takeEvents(), "", "DOWN pressed in the wait and held past it is not sent to actionTaken() once the page has turned, nor is the tap of MENU");
+    fakeBoard().input[FAKE_PIN_DOWN] = LOW;
+    M1Shield.loop();
+    fakeBoard().input[FAKE_PIN_DOWN] = HIGH;
+    idle(100);
+    checkText(takeEvents(), "Console DOWN", "let go and pressed again, DOWN is");
+
+    // Without blocking no page waits between prints, and every button
+    // reaches actionTaken()
+    console = openTimedConsole(true);
+    console->setBlocking(false);
+    start = millis();
+    console->print(lines.c_str());
+    CHECK(millis() == start && !console->isWaitingForPaging(), "without blocking the print turns the page and returns at once");
+    press(FAKE_PIN_UP);
+    press(FAKE_PIN_MENU);
+    checkText(takeEvents(), "Console UP; Console MENU; Back open", "UP and MENU reach actionTaken(), and MENU leads back");
+
+    M1Shield.setScreen(new BlankScreen());
+    takeEvents();
 }
 
 // The texts drawn in the rows of the console on 320x240, which start at row
@@ -1897,6 +2023,7 @@ void testScreenFlow()
     testFittedLineEnds();
     testStringWithoutText();
     testHeldThroughDialog();
+    testTimedPageButtons();
     testDialogAnswerLogged();
     testAllocFailureLog();
     testRecoveryLogged();

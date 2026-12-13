@@ -47,7 +47,8 @@ ConsoleScreen::ConsoleScreen() : ContentScreen(),
                                  _pagingWaitStartTime(0),
                                  _pagingPaused(false),              // Paging timeout not paused initially
                                  _pagingBlocking(true),             // A page that waits holds write() until it is turned
-                                 _pagingSeconds(0)
+                                 _pagingSeconds(0),
+                                 _leaving(false)
 {
 }
 
@@ -70,6 +71,7 @@ bool ConsoleScreen::open()
 
     // Reset paging state
     _pagingPaused = false;
+    _leaving = false;
 
     return true;
 }
@@ -119,6 +121,21 @@ void ConsoleScreen::loop()
         _executeOnce();
         _hasExecutedOnce = true;
         _executeOnceCompleteTime = millis(); // Capture completion timestamp for auto-forward
+    }
+
+    // Menu ended a page wait on its way back, inside a print() that has
+    // returned since. Until the switch the console shows nothing more, also
+    // what a subclass prints after this call. A back screen that is not built
+    // leaves the console as it is.
+    if (_leaving)
+    {
+        Screen *backScreen = _handleBackAction(BUTTON_MENU);
+        if (backScreen != nullptr)
+        {
+            M1Shield.setScreen(backScreen);
+            return;
+        }
+        _leaving = false;
     }
 
     // Check for auto-forward trigger (after executeOnce completes and delay passes)
@@ -323,6 +340,11 @@ size_t ConsoleScreen::write(const uint8_t *buffer, size_t size)
     if (!isActive() || buffer == nullptr || size == 0)
         return 0;
 
+    // A console that Menu is leading back from shows nothing more and lets
+    // its caller go at once
+    if (_leaving)
+        return size;
+
     // A page that an earlier call left waiting: unless its time is up, the
     // prompt is shown again, in case something has drawn over it since.
     // Without blocking there is no need, the page is turned below.
@@ -340,6 +362,10 @@ size_t ConsoleScreen::write(const uint8_t *buffer, size_t size)
     {
         // Block execution if we're waiting for paging action
         _waitForPagingIfNeeded();
+
+        // Menu ended the wait: the rest of the text is not shown
+        if (_leaving)
+            return size;
 
         _updateLayout();
 
@@ -698,17 +724,27 @@ void ConsoleScreen::_waitForPagingIfNeeded()
 // Let a page that waits to be turned take its next step, with the buttons
 // polled here
 //
-// Only the buttons the paging mode listens to are polled: LEFT and RIGHT in
-// every mode, and every button, as for a dialog, where the mode listens to
-// the buttons. A press of another one stays for M1Shield.loop() to report.
-// Where the joystick is active, a direction the stick newly enters on the
-// left acts as LEFT and one on the right as RIGHT, a diagonal by the side it
-// leans to, also one a push leans into from straight up or down; up and down
-// do nothing here. Returns false when the page stays as it is.
+// Every button is polled, in every mode, as for a dialog: a press is taken
+// here, so a button the mode does not listen to does nothing, and one held as
+// the wait ends is not reported afterwards. In PAGING_WAIT_TIMEOUT, where the
+// other buttons do not turn the page, Menu ends the wait where a back screen
+// is set: the page is turned, write() shows nothing more, and loop() leads
+// back once the print() that waited has returned. Where the joystick is
+// active, a direction the stick newly enters on the left acts as LEFT and one
+// on the right as RIGHT, a diagonal by the side it leans to, also one a push
+// leans into from straight up or down; up and down do nothing here. Returns
+// false when the page stays as it is.
 bool ConsoleScreen::_pollPaging()
 {
-    uint16_t pressed = _pollButtons(_pagingUsesButtons() ? BUTTON_ANY : (BUTTON_LEFT | BUTTON_RIGHT));
+    uint16_t pressed = _pollButtons(BUTTON_ANY);
     pressed |= _pollStickSide();
+
+    if (!_pagingUsesButtons() && (pressed & BUTTON_MENU) && hasBackScreen())
+    {
+        _leaving = true;
+        continuePaging();
+        return true;
+    }
 
     if (_servicePagingButtons(pressed))
     {

@@ -1780,9 +1780,11 @@ void ContentScreen::_restoreOverlayContent(uint16_t top, uint16_t height)
 //
 // `buttons` names them by their bits of ActionTaken, and the bits of those
 // that report a press are returned. Polling a button takes its press, which
-// M1Shield.loop() then does not send to the screen; the press of a button
-// that is not named stays for it. A press is reported once however long the
-// button is held, so one that is held when a wait begins does not answer it.
+// M1Shield.loop() then does not send to the screen. A button that is not
+// named is not read: a tap of it that ends before M1Shield.loop() runs again
+// is lost, and one still held then is reported as a new press. A press is
+// reported once however long the button is held, so one that is held when a
+// wait begins does not answer it.
 uint16_t ContentScreen::_pollButtons(uint16_t buttons)
 {
     uint16_t pressed = 0;

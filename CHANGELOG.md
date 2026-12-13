@@ -129,6 +129,17 @@ date and title.
   while it shows at once, where it waited for the next drawing of the
   rows. Sketches with a screen grow by 56 to 70 bytes of flash, the two
   `FileBrowser` examples by 126.
+- **ConsoleScreen:** in `PAGING_WAIT_TIMEOUT` a page that waited polled
+  only Left and Right, so a tap of Menu was lost, though the docs say Menu
+  leads back there, and a Down held through the wait reached
+  `actionTaken()` afterwards as a new press and repeated. A waiting page
+  now polls every button in every mode, and in `PAGING_WAIT_TIMEOUT` Menu
+  ends the wait where a back screen is set: the page is cleared, the rest
+  of the text of that `print()` and whatever is printed after it are not
+  shown, and the next `loop()` goes to the back screen. `LoggerScreen`
+  follows. `ConsoleScreen` takes 102 bytes and `LoggerScreen` 120, one
+  more each; sketches with a console grow by 70 to 96 bytes of flash.
+  Bench check owed.
 
 ### Added
 

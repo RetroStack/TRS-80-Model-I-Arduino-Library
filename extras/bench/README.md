@@ -803,3 +803,11 @@ A change of 2.2.0 that alters what the Arduino does on the bus, or that states s
 - **Expected:** On 128x64 the hex viewer shows `No SD card`, and under it `[M]Back [^v]Page` over `[<>]Ends [S]Retry`, each centred, no hint cut and no `...`. While the notification shows, the line reads `[M]Back [S]Retry` above the band, and the two lines stand again when it goes. The text viewer shows `[M]Back [^v]Page` over `[<>]Scroll [S]Auto`. On 160x128 the hex viewer shows `[M]Back [^v]Page [<>]Ends` over `[S]Retry`. Every line is readable and clear of the message and of the band.
 - **Source:** `ContentScreen::_drawHintLine()` in `src/ContentScreen.cpp`, with `hintTexts()` in `src/utils.cpp`. The host test draws the lines on fake panels of 128 x 64 and 160 x 128; not seen on a panel.
 - **Result:**
+
+### Menu on a console page that waits for its timeout
+
+- **Commit:** `fix(ConsoleScreen): Menu ends a timed page wait, and a button held through a wait stays out`
+- **Set-up:** `examples/UI/LoggerScreen/SimpleLoggerScreen` with its SSD1306 lines in place of the ST7789 ones, written `Display_SSD1306 displayProvider(false);` (I2C at 0x3C; without `false` the provider is on SPI), and an SSD1306 of 128 x 64 on J5 (the lines carry 5 V, see [Shield Headers](../../docs/PinMapping.md#shield-headers)); where none is at hand, the ST7789 320x240. The sketch changed: `setPagingMode(PAGING_WAIT_TIMEOUT)` and `setBackScreen()` with a factory that builds a `MenuScreen`, and in `loop()` a line logged every 100 ms, so that the page fills and the prompt counts down. Tap MENU while the prompt shows `Next in 5s`. Then remove the back screen, fill the page again, press DOWN during the countdown and hold it until a second after the page has turned.
+- **Expected:** The tap of MENU leads to the menu within one pass of `loop()`, well before the countdown ends, and no line is drawn on the cleared console before the menu comes. Without a back screen MENU does nothing and the page turns at the end of the countdown; the DOWN held past it does nothing on the next page, and acts again once it has been let go and pressed anew.
+- **Source:** `ConsoleScreen::_pollPaging()`, `write()` and `loop()` in `src/ConsoleScreen.cpp`. The host test plays the buttons on a tape; not seen on a panel.
+- **Result:**

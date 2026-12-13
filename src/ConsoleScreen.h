@@ -63,6 +63,7 @@ private:
     bool _pagingPaused;                 // True when paging timeout is paused by LEFT button
     bool _pagingBlocking;               // True while write() holds its caller until a waiting page is turned
     uint8_t _pagingSeconds;             // Seconds of its timeout the paging prompt shows as left; 0 while it shows no count
+    bool _leaving;                      // True once Menu ended a page wait in PAGING_WAIT_TIMEOUT: write() shows nothing more and loop() leads back
 
     void _updateLayout(); // Settle the text size and the page that text is laid out in
 

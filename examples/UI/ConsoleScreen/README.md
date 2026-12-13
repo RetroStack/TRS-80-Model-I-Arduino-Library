@@ -22,7 +22,7 @@ The console does not scroll. Text fills one page; what happens when the page is 
 | Mode | A full page |
 | --- | --- |
 | `PAGING_WAIT_BOTH` (the default) | Waits for its timeout (5 seconds unless set) or a button |
-| `PAGING_WAIT_TIMEOUT` | Waits for its timeout; only RIGHT turns it sooner |
+| `PAGING_WAIT_TIMEOUT` | Waits for its timeout; only RIGHT turns it sooner, and MENU leaves where a back screen is set |
 | `PAGING_WAIT_BUTTON` | Waits for a button |
 | `PAGING_AUTO_CLEAR` | Stays until more text arrives and is then cleared without waiting |
 
