@@ -26,12 +26,16 @@ set -eo pipefail
 
 : "${SKETCH_ROOT:?names the folder of the sketches}"
 OWN_WARNINGS_LEVEL="${OWN_WARNINGS_LEVEL:-default}"
-# Two warnings the default level leaves out: a function that ends without
-# returning its value, and a printf format that does not fit its arguments
-# (the loggers declare their formats). avr-gcc 7.3 has both only from -Wall
-# on, where the library is not yet free of warnings; the comment of
-# OWN_WARNINGS_LEVEL in .github/workflows/build.yml names those known.
-OWN_WARNINGS_FLAGS="-Wreturn-type -Wformat"
+# Three warnings the default level leaves out: a function that ends without
+# returning its value, a printf format that does not fit its arguments, and a
+# format that is not a literal and has no arguments, such as a file name
+# logged as the format. The two format warnings read the format string forms
+# of the loggers, which declare their formats; the library's own lines use
+# F() formats, which no compiler reads, so a review checks those. avr-gcc 7.3
+# has the first two only from -Wall on, where the library is not yet free of
+# warnings (the comment of OWN_WARNINGS_LEVEL in .github/workflows/build.yml
+# names those known), and -Wformat-security at no level.
+OWN_WARNINGS_FLAGS="-Wreturn-type -Wformat -Wformat-security"
 root="${GITHUB_WORKSPACE:-$(cd "$(dirname "$0")/../.." && pwd -P)}"
 cd "$root"
 if [ -n "$RUNNER_TEMP" ]; then

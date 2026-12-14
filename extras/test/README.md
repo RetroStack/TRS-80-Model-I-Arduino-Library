@@ -6,7 +6,7 @@ Host-compiled tests for the parts of this library that do not touch hardware.
 make -C extras/test
 ```
 
-`make -C extras/test SANITIZE=1` builds and runs the same tests with AddressSanitizer and UndefinedBehaviorSanitizer. They stop a test at a write past a buffer, at memory used after it was freed and at undefined arithmetic, none of which a comparison of results has to notice: a `FlashBuffer` that allocates one byte too few passes every check of the plain run and fails this one. CI runs the tests both ways, and a third time with `CXXFLAGS="-O2 -Wall -Wextra -Werror=array-bounds -Werror=stringop-overflow -Werror=format-overflow"`: only with optimisation does GCC follow the ranges of values that these warnings need, and the three fail the run. Going from one to another builds every test again: the `Makefile` keeps the flags of the last build in `build.flags`.
+`make -C extras/test SANITIZE=1` builds and runs the same tests with AddressSanitizer and UndefinedBehaviorSanitizer. They stop a test at a write past a buffer, at memory used after it was freed and at undefined arithmetic, none of which a comparison of results has to notice: a `FlashBuffer` that allocates one byte too few passes every check of the plain run and fails this one. CI runs the tests both ways, and a third time with `CXXFLAGS="-O2 -Wall -Wextra -Werror=array-bounds -Werror=stringop-overflow -Werror=format-overflow -Werror=format-security"`: only with optimisation does GCC follow the ranges of values that the first three need, the fourth names a format that is not a literal and has no arguments, and the four fail the run. Going from one to another builds every test again: the `Makefile` keeps the flags of the last build in `build.flags`.
 
 ## The Tests
 

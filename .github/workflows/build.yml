@@ -25,12 +25,14 @@ env:
   # The --warnings level at which this repository's own sources are held to
   # no warning at all. "more" and "all" add -Wall and -Wextra, where src/
   # still has warnings of its own; raise this once those are gone.
-  # At "more", SimpleModel1, SimpleFileBrowser and one sketch per family of
-  # display providers, not all examples, show one: -Wdelete-non-virtual-dtor
-  # at the delete in src/DisplayProviderBase.h, for each driver that has no
-  # virtual destructor (all but SH1106's). The comment there says why that
-  # delete is sound; the warning is not suppressed.
-  # extras/ci/own-warnings.sh adds -Wreturn-type and -Wformat at any level.
+  # Compiled at "more" (a sample, not all examples), SimpleModel1 shows no
+  # warning; SimpleFileBrowser and the provider sketches of ILI9341, HX8357
+  # and SSD1306 show one, -Wdelete-non-virtual-dtor at the delete in
+  # src/DisplayProviderBase.h, for each driver that has no virtual destructor
+  # (all but SH1106's). The comment there says why that delete is sound; the
+  # warning is not suppressed.
+  # extras/ci/own-warnings.sh adds -Wreturn-type, -Wformat and
+  # -Wformat-security at any level.
   OWN_WARNINGS_LEVEL: default
   # Every library a sketch compiles, in the order of installation.
   # compile-sketches runs one "lib install" per entry, and each install also
@@ -98,10 +100,12 @@ jobs:
       # Once more at -O2, where GCC follows the ranges of values and finds a
       # write past an array, a string operation that overflows its buffer and
       # a format that overflows its destination; without optimisation these
-      # warnings see nothing. The three fail the run. g++-14 is named so that
-      # a new default compiler on the runner does not change the result.
-      - name: Run native tests at -O2 with the overflow warnings as errors
-        run: make -C extras/test CXX=g++-14 CXXFLAGS="-O2 -Wall -Wextra -Werror=array-bounds -Werror=stringop-overflow -Werror=format-overflow"
+      # warnings see nothing. A format that is not a literal and has no
+      # arguments, which -Wall leaves out, is named at any level. The four
+      # fail the run. g++-14 is named so that a new default compiler on the
+      # runner does not change the result.
+      - name: Run native tests at -O2 with the overflow and format-security warnings as errors
+        run: make -C extras/test CXX=g++-14 CXXFLAGS="-O2 -Wall -Wextra -Werror=array-bounds -Werror=stringop-overflow -Werror=format-overflow -Werror=format-security"
 
   # The checkers of extras/tools, with the python3 of the runner and nothing
   # installed. Each step runs even when one before it failed, so that a run

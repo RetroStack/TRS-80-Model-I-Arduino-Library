@@ -189,7 +189,7 @@ logger.info("%s", name);               // Right
 logger.info(String(name));             // Right: a String is never a format
 ```
 
-Nothing warns about the wrong call when the Arduino IDE compiles with its default setting, which shows no warnings.
+Nothing warns about the wrong call at any setting of the compiler warnings in the Arduino IDE: avr-gcc names a format that is not a literal and has no arguments only with `-Wformat-security`, which neither "More" nor "All" adds. The CI of the library adds it for the files of this repository.
 
 ## Conversions on the Mega
 
@@ -218,7 +218,7 @@ dtostrf(volts, 4, 2, text);            // "4.87"
 logger.infoF(F("%s V after %lu ms"), text, millis());
 ```
 
-For the format string forms the compiler checks the conversions against the arguments, when the compiler warnings in the preferences of the Arduino IDE are set to "More" or "All". Nothing checks an `F()` format.
+For the format string forms the compiler checks the conversions against the arguments, when the compiler warnings in the preferences of the Arduino IDE are set to "More" or "All"; a format that is not a literal is a case of its own, as [Which Argument Is a Format String](#which-argument-is-a-format-string) says. Nothing checks an `F()` format.
 
 ## Message Length
 

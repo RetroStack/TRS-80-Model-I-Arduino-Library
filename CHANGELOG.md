@@ -652,6 +652,15 @@ date and title.
   `M1Shield.isSDCardInserted()` also `video.captureToSD()` and
   `M1Shield.getSDCardStatus()`, so a stub that stopped calling
   `sketch_needs_include_SDCard_h_for_the_SD_card()` fails the job.
+- **CI:** both warning gates name a format that is not a literal and has
+  no arguments, such as a file name logged as the format:
+  `extras/ci/own-warnings.sh` passes `-Wformat-security` to every compile,
+  and the `-O2` run of the native tests turns it into an error. No warning
+  setting of the Arduino IDE adds it, as `docs/ILogger.md` now says.
+  `CONTRIBUTING.md` says that `-Wformat` reads the format string forms
+  only, and that the `F()` formats of the library's own lines are checked
+  by review. The workflow's comment no longer counts `SimpleModel1` among
+  the sketches that warn at "more".
 
 ### Changed
 
