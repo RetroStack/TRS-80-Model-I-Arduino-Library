@@ -88,7 +88,7 @@ A logger whose `begin()` was never called writes only if something else has moun
 
 ## Logging Methods
 
-`info()`, `warn()`, `err()` and `debug()` take a format string and its arguments, as in `void info(const char *fmt, ...)`. `SDCardLogger` has them from [FormatLogger](ILogger.md#formatlogger), the base it is built on. Each formats a message as `printf()` does and appends it to the file as one line: the prefix of its level, the message and a line ending (CR LF). A line feed inside the message that does not follow a carriage return is written as CR LF as well, as in the [Print path](#print-interface), so every line of the file ends the same way. The file is opened, written and closed for every line, so what was logged is on the card when the call returns. A line that is dropped, because the logger is muted or the level lies below the minimum level, is not formatted and does not touch the card.
+`info()`, `warn()`, `err()` and `debug()` take a format string and its arguments, as in `void info(const char *fmt, ...)`. `SDCardLogger` has them from [FormatLogger](ILogger.md#formatlogger), the base it is built on. Each formats a message as `printf()` does and appends it to the file as one line: the prefix of its level, the message and a line ending (CR LF). A line feed inside the message that does not follow a carriage return is written as CR LF as well, as in the [Print path](#print-interface), so every line of the file ends the same way. The file is opened, written and closed for every line. The SD library writes the line to the card when the file is closed, and SD 1.3.0 reports nothing from that close: a card pulled at that moment loses the line, or keeps it without the new size of the file, and neither the call nor `isFailed()` says so; the next line finds the card gone. A line that is dropped, because the logger is muted or the level lies below the minimum level, is not formatted and does not touch the card.
 
 The other forms come from [ILogger](ILogger.md#logging-methods) and write the same kind of line:
 
@@ -171,7 +171,7 @@ A logger whose name is missing or longer than 31 characters, and whose `begin()`
 [ERR ] SDCardLogger: the file name is missing or longer than 31 characters; no line is written
 ```
 
-The first line names the causes the line of `begin()` names. After a `begin()` that opened the file, the cause is usually a card that was pulled.
+The first line names the causes the line of `begin()` names. After a `begin()` that opened the file, the cause is usually a card that was pulled. The second, `write to ... failed`, is a card that opened the file and did not take the line: a full card, as the logger never empties its file and dumps may share the card, a card pulled after the open, or one that no longer takes writes. A failure in the close of a line, which the SD library does not report, shows only with the next line.
 
 From then on it drops every line and all printed text without touching the card. A card that is gone would otherwise hold up every line for as long as the SD library waits for it. The logger does not look for the card again by itself.
 
@@ -196,15 +196,19 @@ It returns `false` again after a `begin()` that returned `true`, and before the 
 `begin()` checks the card first, then the name and then the file, and sets the first that fails, so a logger without a name and without a card gets `SD_LOGGER_NO_CARD` from it. The call reads one byte and does not touch the card. A sketch can tell the user what to do, on a panel as well, also where the error line on `Serial` was not written:
 
 ```cpp
-const __FlashStringHelper *logState() {
-  switch (logger.getFailure()) {
+const __FlashStringHelper *logState()
+{
+    switch (logger.getFailure())
+    {
     case SD_LOGGER_OK:      return F("Logging");
-    case SD_LOGGER_NO_CARD: return F("No card");
+    case SD_LOGGER_NO_CARD: return F("Card not usable"); // No card, or one that cannot be mounted
     case SD_LOGGER_NO_NAME: return F("Bad file name");
     default:                return F("Log file failed");
-  }
+    }
 }
 ```
+
+`SD_LOGGER_NO_CARD` stands for an empty slot as well as for a card in the slot that cannot be mounted, so the sample does not say "No card". For the reason itself call `SDCard.getStatusText(SDCard.getStatus())` once, when it is shown: [`getStatus()`](SDCard.md#card-status) asks the card again, which takes about two seconds with an empty slot, and it mounts a card that answers by then, which the logger still needs a `begin()` for.
 
 Like the error line of `begin()`, the line on `Serial` is written only while `Serial` transmits. In a sketch that has not called `Serial.begin()` the logger stops without a word, see [Initialization](#initialization), and `isFailed()` and `getFailure()` are the way to know.
 
@@ -241,7 +245,7 @@ The file is plain text with CR LF line endings. Nothing limits its size, and the
 ## Notes
 
 - **Size.** An `SDCardLogger` object takes 106 bytes of SRAM, as the compiler counts them: 32 for the path, 64 for the printed text it holds back and 10 for the rest. It allocates nothing on the heap. The SD library needs memory of its own on top, a block buffer of 512 bytes among it.
-- **Stack.** A line is formatted into a buffer of 255 bytes on the stack, and the open, write and close of the SD library run below that.
+- **Stack.** A line is formatted into a buffer of 255 bytes on the stack, and the open, write and close of the SD library run below that. Added up from the frames of the code compiled without link-time optimisation, a line takes roughly 650 to 700 bytes of stack below the call that logs it, about 90 more for a file in a folder; that has not been measured, and the [bench check](../extras/bench/README.md#the-stack-of-a-line-logged-through-an-sdcardlogger) owed by 2.5.0 measures it. The viewers and the file browser keep 512 bytes of the heap free beside a page or a listing (`HEAP_HEADROOM_BYTES` in `utils.cpp`), and avr-libc's `malloc()` keeps 128 more below the stack, so 640 bytes stay for what runs below the call that allocated it. A line logged to the card from deeper than that call, as a viewer that follows a file can, may need more.
 - **Time.** A line is an open, a write and a close of the file. How long that takes depends on the card and has not been measured for this library; it is far more than a line on `Serial`. Do not log to the card from code that is timed, and not while the bus of the Model I is held without memory refresh.
 - **Dumps to the same card.** `Model1.dumpMemoryToSD()` and the ROM dumps mount the card again before they write. The logger keeps no file open between two lines, so it carries on afterwards.
 - **One logger per file.** Two loggers with the same file name both append to it; their lines come in the order of the calls.

@@ -8,10 +8,10 @@
 - [Logger Management Methods](#logger-management-methods)
   - [addLogger](#bool-addloggerilogger-logger)
   - [removeLogger](#bool-removeloggerilogger-logger)
-  - [By reference](#by-reference)
   - [clearLoggers](#void-clearloggers)
   - [getLoggerCount](#uint8_t-getloggercount-const)
   - [hasLogger](#bool-hasloggerconst-ilogger-logger-const)
+  - [By reference](#by-reference)
 - [Logging Methods](#logging-methods)
 - [Print Interface](#print-interface)
 - [Muting and Minimum Level](#muting-and-minimum-level)
@@ -37,21 +37,15 @@ CompositeLogger logger;
 
 The composite keeps pointers to the loggers and does not own them: a logger has to exist for as long as it is registered. Loggers can be added and removed at any time.
 
-### `bool addLogger(ILogger* logger)`
+### `bool addLogger(ILogger *logger)`
 
-Registers a logger. From then on it gets every line and all printed text, after the loggers that were added before it.
-
-- **Parameters**: `logger` - Pointer to the logger to register
-- **Returns**: `true` if the logger was added. `false`, and nothing changes, for a null pointer, for the composite itself, for a logger that is registered already and when eight loggers are registered
+Registers a logger. From then on it gets every line and all printed text, after the loggers that were added before it. It returns `true` if the logger was added, and `false`, with nothing changed, for a null pointer, for the composite itself, for a logger that is registered already and when eight loggers are registered.
 
 Nothing is logged about a refusal, so check the result where it matters. A null pointer is refused on purpose: `logger.addLogger(loggerScreen->asLogger())` is safe when a [LoggerScreen](LoggerScreen.md#ilogger-compatibility) has no memory for its adapter and returns `nullptr`.
 
-### `bool removeLogger(ILogger* logger)`
+### `bool removeLogger(ILogger *logger)`
 
-Takes a logger off the list. The loggers behind it move up, so the others keep their order.
-
-- **Parameters**: `logger` - Pointer to the logger to remove
-- **Returns**: `true` if the logger was registered and is removed, `false` if it was not registered or the pointer is null
+Takes a logger off the list. The loggers behind it move up, so the others keep their order. It returns `true` if the logger was registered and is removed, and `false` if it was not registered or the pointer is null.
 
 ### `void clearLoggers()`
 
@@ -59,12 +53,11 @@ Removes all registered loggers from the composite logger.
 
 ### `uint8_t getLoggerCount() const`
 
-- **Returns**: Number of currently registered loggers (0-8)
+Returns the number of loggers that are registered, 0 to 8.
 
-### `bool hasLogger(const ILogger* logger) const`
+### `bool hasLogger(const ILogger *logger) const`
 
-- **Parameters**: `logger` - Pointer to the logger to look for; a `const ILogger *` can be passed as it is
-- **Returns**: `true` if the logger is currently registered, `false` otherwise and for a null pointer
+Returns `true` if the logger is registered, and `false` otherwise and for a null pointer. A `const ILogger *` can be passed as it is.
 
 ### By reference
 

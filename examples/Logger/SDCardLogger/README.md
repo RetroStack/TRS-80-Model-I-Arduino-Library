@@ -113,6 +113,8 @@ The card can be taken out while the sketch runs, but not at any moment. Take it 
 
 When the card is out, the logger notices with the next line it tries to write. It reports that once on Serial, as `[ERR ] SDCardLogger: cannot open DEMO.LOG for writing (8.3 names only, in a folder that exists); no more lines are written until begin() succeeds` or `[ERR ] SDCardLogger: write to DEMO.LOG failed; no more lines are written until begin() succeeds`, and drops its lines from then on without touching the card. It does not look for the card again by itself. Put the card back and press MENU: `begin()` mounts it, and the lines that follow are written below a new `Logging started` line. Lines logged while the card was out are not in the file.
 
+The write line comes from a full card as well: the logger never empties `DEMO.LOG`. On a card that is full, MENU may bring the logger back, and the next line then stops it again.
+
 ## See Also
 
 - [SerialLogger](../SerialLogger/README.md): logging to the Serial Monitor only

@@ -990,6 +990,21 @@ date and title.
   `docs/M1Shield.md` print what the sketches print when
   `M1Shield.begin()` fails: `Display failed to initialize. Check the
   display provider and the wiring.`
+- **SD card logging:** `docs/SDCardLogger.md` said that what was logged is
+  on the card when the call returns; the SD library writes a line in the
+  close of the file, which reports nothing, so a card pulled then loses
+  the line without `isFailed()` saying so, and the page says that now.
+  Its `logState()` sample said "No card" for an exFAT or a failing card
+  in the slot; it says "Card not usable" and how to ask for the reason.
+  The `write to ... failed` line names a full card among its causes, on
+  the page, in Troubleshooting and in the SDCardLogger example's README.
+  The Stack note and the comment of `HEAP_HEADROOM_BYTES` say what the 512
+  bytes beside a viewer page or a listing leave for a line logged to the
+  card, which has not been measured. `docs/FileBrowser.md` quotes the
+  too-long warning with its class prefix, history words such as "as
+  before" leave the FileBrowser, SerialLogger and SDCard pages, and
+  `docs/CompositeLogger.md` describes its methods in prose like the other
+  logger pages, its contents in page order. Bench check owed.
 
 ## 2.4.1 - 12 December 2026 - Open Items of the Fourth Sweep
 

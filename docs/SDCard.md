@@ -147,7 +147,7 @@ Opening the file is not proof on its own. The SD library keeps the last block it
 
 `SD.begin()` does not empty that block either, so it outlives a mount and a swap. A mount that succeeds, through any call of `SDCard`, empties it, so that a card swapped in later is read from its own blocks.
 
-What this costs: a file that is missing or empty proves nothing, so opening one on a remembered mount initialises the card again - the same work every operation did before `SDCard` existed.
+What this costs: a file that is missing or empty proves nothing, so opening one on a remembered mount initialises the card again, as a mount does.
 
 What it does not cover:
 
