@@ -29,4 +29,4 @@ The maintainer answers within 14 days, as a best effort. A defect that is confir
 
 ## Supported Versions
 
-A release is a tag of the repository, as [RELEASING.md](RELEASING.md) makes it. Supported are `main` and the newest tag: a fix goes into `main` and into the next release. Earlier tags are not patched; the fix is to update. The newest tag is `1.3.2` today, from before 2.0.0, so until a 2.x version is tagged the supported line is `main`. [CHANGELOG.md](CHANGELOG.md) lists what each release fixed.
+A release is a tag of the repository, as [RELEASING.md](RELEASING.md) makes it. Supported are `main` and the newest tag: a fix goes into `main` and into the next release. Earlier tags are not patched; the fix is to update. The newest tag is `2.5.0` today. [CHANGELOG.md](CHANGELOG.md) lists what each release fixed.
