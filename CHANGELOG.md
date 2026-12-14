@@ -981,6 +981,15 @@ date and title.
   `docs/ContentScreen.md`, a wait of a screen's own, ends a notification
   that shows first and drops what is held as its wait begins and ends, as
   `alert()` does, and the `_pollButtons()` entry says why.
+- **UI examples:** the Controls table of `examples/UI/README.md` left out
+  the `[M] Up` of a browser without a back screen, and its joystick
+  paragraph and the ConsoleScreen READMEs the stick on a console page
+  that waits, which holds the timeout to the left and turns the page to
+  the right. The frame every UI sketch shares, the sketch of Attach a
+  Logger First in Troubleshooting and the `begin()` sample of
+  `docs/M1Shield.md` print what the sketches print when
+  `M1Shield.begin()` fails: `Display failed to initialize. Check the
+  display provider and the wiring.`
 
 ## 2.4.1 - 12 December 2026 - Open Items of the Fourth Sweep
 

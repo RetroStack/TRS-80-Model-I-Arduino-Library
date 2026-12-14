@@ -45,11 +45,11 @@ The sketch activates the joystick, and the demo console treats its directions li
 | Demo | `[<] Clear` | LEFT, joystick left | Clears the console |
 | Demo | `[>] Auto` | RIGHT, joystick right | Switches auto-mode on or off |
 | Demo | `[M] Status` | MENU | Prints the uptime, message count and mode number |
-| Both | `[<] Pause` | LEFT | Holds the countdown of a page of first text that waits |
-| Both | `[>] Next` | RIGHT, any other button | Turns that page |
-| Demo | `[Any] Next` | any button | Turns a page that waits in the paging demo, up to step 10 |
-| Demo | `[<] Pause` | LEFT | Holds the countdown of a page that waits in the paging demo from step 11 |
-| Demo | `[>] Next` | RIGHT | Turns that page at once; the other buttons do not |
+| Both | `[<] Pause` | LEFT, joystick left | Holds the countdown of a page of first text that waits |
+| Both | `[>] Next` | RIGHT, joystick right, any other button | Turns that page |
+| Demo | `[Any] Next` | any button, joystick left or right | Turns a page that waits in the paging demo, up to step 10 |
+| Demo | `[<] Pause` | LEFT, joystick left | Holds the countdown of a page that waits in the paging demo from step 11 |
+| Demo | `[>] Next` | RIGHT, joystick right | Turns that page at once; the other buttons do not |
 
 While a page waits to be turned, a press belongs to the page and does nothing else.
 

@@ -65,7 +65,7 @@ void setup()
 
     if (!M1Shield.begin(displayProvider))
     {
-        Serial.println(F("Display failed to initialize."));
+        Serial.println(F("Display failed to initialize. Check the display provider and the wiring."));
     }
 
     M1Shield.setScreen(new (std::nothrow) LoggerScreen(F("Log")));
@@ -91,16 +91,16 @@ The screens of the library name their controls as hints in the footer: a key in 
 
 | Screen | Controls |
 | --- | --- |
-| Menu, file browser | `[^v] Move`. `[S] Select`, or `[S] Open` in the browser: SELECT, the joystick press, LEFT or RIGHT. `[S] Retry` in the browser after a card or folder error, or a shortage of memory, and in an empty top folder |
+| Menu, file browser | `[^v] Move`. `[S] Select`, or `[S] Open` in the browser: SELECT, the joystick press, LEFT or RIGHT. `[S] Retry` in the browser after a card or folder error, or a shortage of memory, and in an empty top folder. `[M] Up` in a browser without a back screen, where a folder is above: MENU goes there |
 | Bar of buttons | LEFT and RIGHT move; SELECT, the joystick press, UP or DOWN activate |
 | Text viewer | `[^v] Page`, `[<>] Scroll`, `[S] Auto` for auto-paging. `[^v] Retry` for a file without a page, which UP and DOWN count again |
 | Hex viewer | `[^v] Page`, `[<>] Ends` for the first and the last page. `[S] Retry` after an error or for an empty file |
 | Console with a full page | `[<] Pause` holds the timeout, `[>] Next` turns the page, `[Any] Next` where the page waits for a button |
 | Alert | Any button dismisses it, the joystick press among them |
 | Confirmation | LEFT or MENU answers with the left label; RIGHT, SELECT or the joystick press with the right one |
-| All of these but the dialogs | `[M] Back`, only where a back screen was set with `setBackScreen()` |
+| All of these but the dialogs | MENU goes back, `[M] Back`, only where a back screen was set with `setBackScreen()`; the browser without one as above |
 
-The direction buttons repeat while they are held. The joystick is off until a sketch calls `M1Shield.activateJoystick()`; from then on its directions work like the direction buttons in menus, the file browser, bars of buttons and the viewers, and pushed to the left or the right it answers a confirmation with the label on that side. No direction of the stick dismisses an alert. The joystick press answers the dialogs also while the joystick is off.
+The direction buttons repeat while they are held. The joystick is off until a sketch calls `M1Shield.activateJoystick()`; from then on its directions work like the direction buttons in menus, the file browser, bars of buttons and the viewers, pushed to the left or the right it answers a confirmation with the label on that side, and on a console page that waits it holds the timeout to the left and turns the page to the right. No direction of the stick dismisses an alert. The joystick press answers the dialogs also while the joystick is off.
 
 ## Hardware Requirements
 

@@ -36,20 +36,23 @@ The library says why it refuses something, but only to a logger. Without one, no
 Display_ST7789_320x240 displayProvider;
 SerialLogger logger;
 
-void setup() {
+void setup()
+{
     Serial.begin(115200);
 
     // Before the begin() calls, so that what they report is logged
     M1Shield.setLogger(logger);
     Model1.setLogger(logger);
 
-    if (!M1Shield.begin(displayProvider)) {
-        Serial.println(F("The display was not created"));
+    if (!M1Shield.begin(displayProvider))
+    {
+        Serial.println(F("Display failed to initialize. Check the display provider and the wiring."));
     }
     Model1.begin();
 }
 
-void loop() {
+void loop()
+{
     M1Shield.loop();
 }
 ```

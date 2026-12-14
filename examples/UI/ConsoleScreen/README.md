@@ -22,7 +22,7 @@ The console does not scroll. Text fills one page; what happens when the page is 
 | Mode | A full page |
 | --- | --- |
 | `PAGING_WAIT_BOTH` (the default) | Waits for its timeout (5 seconds unless set) or a button |
-| `PAGING_WAIT_TIMEOUT` | Waits for its timeout; only RIGHT turns it sooner, and MENU leaves where a back screen is set |
+| `PAGING_WAIT_TIMEOUT` | Waits for its timeout; only RIGHT, or the stick to the right, turns it sooner, and MENU leaves where a back screen is set |
 | `PAGING_WAIT_BUTTON` | Waits for a button |
 | `PAGING_AUTO_CLEAR` | Stays until more text arrives and is then cleared without waiting |
 
@@ -34,8 +34,8 @@ These are the controls of every `ConsoleScreen`. A sketch can add its own in `ac
 
 | Hint | Input | Action |
 | --- | --- | --- |
-| `[<] Pause` | LEFT | Holds the timeout of a page that waits; the prompt then reads "Paused" |
-| `[>] Next` | RIGHT | Turns a page that waits |
+| `[<] Pause` | LEFT, or the stick to the left once the joystick is active | Holds the timeout of a page that waits; the prompt then reads "Paused" |
+| `[>] Next` | RIGHT, or the stick to the right once the joystick is active | Turns a page that waits |
 | `[Any] Next` | any button | Turns a page that waits for a button. The prompt shows this hint in `PAGING_WAIT_BUTTON`; in `PAGING_WAIT_BOTH` every button but LEFT turns the page as well |
 | `[M] Back` | MENU | Goes to the back screen. The hint is shown only where one was set with `setBackScreen()` |
 

@@ -86,15 +86,18 @@ The provider is not copied and not owned. It has to exist for as long as the shi
 
 Display_ST7789_320x240 displayProvider;
 
-void setup() {
+void setup()
+{
     Serial.begin(115200);
 
-    if (!M1Shield.begin(displayProvider)) {
-        Serial.println(F("Display failed to initialize"));
+    if (!M1Shield.begin(displayProvider))
+    {
+        Serial.println(F("Display failed to initialize. Check the display provider and the wiring."));
     }
 }
 
-void loop() {
+void loop()
+{
     M1Shield.loop();
 }
 ```
