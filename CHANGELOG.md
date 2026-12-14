@@ -1014,6 +1014,27 @@ date and title.
   say when they return `false` in the headers and the index, as their
   sources did, and the comment of `HEAP_HEADROOM_BYTES` gives avr-libc's
   margin in the words of the one above `canLogAllocFailure()`.
+- **Support pages:** `docs/Compatibility.md` has a section on SD cards,
+  read from the source of the SD library: FAT16 or FAT32 in the first
+  partition of an MBR table or on a card without one, so a card of 64 GB
+  or more as it is sold (exFAT), a card a Mac erased with the GUID scheme
+  and FAT12 read as `no FAT volume`; it says how to format a large card.
+  Troubleshooting, the SD pages and the READMEs that ask for a FAT16 or
+  FAT32 card point to it. A new Troubleshooting section names the signs
+  of a panel module of another variant and the provider of one's own that
+  sets it up, and Compatibility names the common modules no provider sets
+  up and that SPI mode 0 of the ST7789 providers needs a chip select pin.
+  Further new sections cover a sketch that hangs or starts over by itself
+  and text on the Model I screen in the wrong case; the Model I list of
+  Compatibility names the lower-case modification, the ROM level and the
+  RAM of an Expansion Interface, and `docs/Video.md` says what
+  `setLowerCaseMod(true)` does on a machine without the modification.
+  Opening the Serial Monitor resets the Mega, so a sketch takes the bus
+  again; step 4 of the Model I section says so. `port_config.h` tests the
+  processor, not the board: the Arduino Mega ADK and a core such as
+  MegaCore build the library, so the README, Compatibility and the example
+  READMEs now say that it supports no other board rather than that it
+  builds for none. Bench check owed.
 
 ## 2.4.1 - 12 December 2026 - Open Items of the Fourth Sweep
 

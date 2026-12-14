@@ -34,7 +34,7 @@ On the display a line is `HH:MM:SS [INFO] message`, the time counting from the c
 
 ## Hardware Requirements
 
-- Arduino Mega 2560. The library compiles for no other board.
+- Arduino Mega 2560. The library supports no other board.
 - M1Shield with a display. Select its provider at the top of the sketch: uncomment exactly one and comment out the rest.
 - Serial Monitor at 115200 baud.
 

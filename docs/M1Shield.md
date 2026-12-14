@@ -729,7 +729,7 @@ Returns what the card in the slot amounts to, so that a sketch can tell a missin
 - `SD_CARD_STATUS_OK`: a card is mounted
 - `SD_CARD_STATUS_NO_CARD`: nothing answers, there is no card in the slot
 - `SD_CARD_STATUS_CARD_ERROR`: a card answers, but does not get through its initialisation
-- `SD_CARD_STATUS_NO_FAT_VOLUME`: the card works, but holds no FAT16 or FAT32 volume, as an exFAT or an unformatted card
+- `SD_CARD_STATUS_NO_FAT_VOLUME`: the card works, but holds no FAT16 or FAT32 volume that the SD library reads, as an exFAT or an unformatted card or one with a GUID partition map ([SD Cards](Compatibility.md#sd-cards))
 
 While a card is mounted the answer is `SD_CARD_STATUS_OK` and the card is not touched. Otherwise the card is asked, which takes about two seconds when the slot is empty, and a card that turns out to be usable is mounted. To ask about the card as it is now, call `isSDCardInserted()` first.
 

@@ -43,9 +43,9 @@ The display shows three lines of text: the name of the sketch, the log file and 
 
 ## Hardware Requirements
 
-- Arduino Mega 2560. The library compiles for no other board.
+- Arduino Mega 2560. The library supports no other board.
 - M1Shield with a display. Select its provider at the top of the sketch: uncomment exactly one and comment out the rest.
-- An SD card formatted as FAT16 or FAT32 in the card slot of the shield.
+- An SD card formatted as FAT16 or FAT32 in the card slot of the shield ([SD Cards](../../../docs/Compatibility.md#sd-cards)).
 - Serial Monitor at 115200 baud.
 
 The SD library opens 8.3 file names only: up to 8 characters, a dot and up to 3 more, such as `DEMO.LOG`. With a name such as `session_log.txt`, `begin()` fails.

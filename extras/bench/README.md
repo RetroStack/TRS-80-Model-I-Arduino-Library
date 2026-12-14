@@ -883,3 +883,11 @@ A change of 2.2.0 that alters what the Arduino does on the bus, or that states s
 - **Expected:** Four figures, each the bytes of stack below the call that logged: roughly 650 to 700 for the file in the top folder, about 90 more in the folder, a few more through the composite. Note them all. A figure above 640, the bytes a viewer page or a listing leaves free below the call that allocated it (512 of `HEAP_HEADROOM_BYTES` and 128 of avr-libc's margin), means that a line logged to the card while a viewer follows its file can reach the page: `HEAP_HEADROOM_BYTES` is then to be raised, or the page to say how much more free SRAM a sketch that logs to the card needs.
 - **Source:** `HEAP_HEADROOM_BYTES` and `heapHasRoom()` in `src/utils.cpp`, `SDCardLogger::_append()` in `src/SDCardLogger.cpp`, and the Stack note of [SDCardLogger](../../docs/SDCardLogger.md#notes). The 650 to 700 bytes were added up from the frames of the SD library and the logger compiled without link-time optimisation, not measured; link-time optimisation can merge frames.
 - **Result:**
+
+### Cards the SD library reads
+
+- **Commit:** `docs(support): Compatibility and Troubleshooting cover SD cards, panel variants, machine differences, hangs and the board guard`
+- **Set-up:** `examples/UI/FileBrowser/SimpleFileBrowser` with the Serial Monitor at 115200 baud, and three cards: an SDXC card of 64 GB or more as it is sold; the same card formatted as FAT32 in an MBR partition (on a Mac, Disk Utility with MS-DOS (FAT) and the scheme Master Boot Record; on Linux, `mkfs.vfat -F 32` on its first partition), with a few files and a folder; and a card that Disk Utility erased as MS-DOS (FAT) with the scheme GUID Partition Map, with the same files. One run with each card, each from a reset.
+- **Expected:** The card as sold: "Card not FAT16/32". The card in FAT32: its files and the folder listed, and a text file opens. The card with the GUID scheme: "Card not FAT16/32". Note the make and the size of each card, and add them to [SD Cards](../../docs/Compatibility.md#sd-cards) with what they showed.
+- **Source:** [SD Cards](../../docs/Compatibility.md#sd-cards), read from the source of the SD library 1.3.0: `SdVolume::init()` (the first partition or none, sectors of 512 bytes) and `SdFile::openRoot()` (no FAT12). No card of these kinds was tried with the library.
+- **Result:**

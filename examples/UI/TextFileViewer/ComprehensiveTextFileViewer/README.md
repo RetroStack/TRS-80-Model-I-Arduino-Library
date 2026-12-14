@@ -43,7 +43,7 @@ The sketch does not activate the joystick. Menu and viewers show their hints in 
 
 - Arduino Mega 2560 with the M1Shield and one of the supported displays
 - Your display selected at the top of `ComprehensiveTextFileViewer.ino`
-- An SD card (FAT16 or FAT32) with `readme.txt`, `config.txt`, `debug.log` and `system.ini` in its root folder; any text will do
+- An SD card (FAT16 or FAT32, see [SD Cards](../../../../docs/Compatibility.md#sd-cards)) with `readme.txt`, `config.txt`, `debug.log` and `system.ini` in its root folder; any text will do
 - The card this sketch expects is in the repository: copy the files it keeps in [`extras/workbench/cards/files/`](../../../../extras/workbench/README.md#the-cards), with their folders, to the root folder of the card. On a Mac, run `dot_clean -m` on the card before you eject it, as [SD Card Problems](../../../../docs/Troubleshooting.md#sd-card-problems) shows.
 
 ## The Code

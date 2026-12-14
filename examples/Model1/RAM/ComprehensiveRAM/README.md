@@ -46,7 +46,7 @@ uint16_t fillAndVerify(uint16_t address, uint16_t length, uint8_t pattern)
 
 ## Hardware Requirements
 
-- Arduino Mega 2560. The library compiles for no other board.
+- Arduino Mega 2560. The library supports no other board.
 - A TRS-80 Model I with 16 KB of RAM (0x4000 to 0x7FFF) that is switched on, connected to the Mega through the M1Shield or wired as in the [Pin Mapping](../../../../docs/PinMapping.md).
 - Serial Monitor at 115200 baud.
 

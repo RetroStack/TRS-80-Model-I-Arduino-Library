@@ -51,7 +51,7 @@ When several inputs are held, the LED shows the first of them in this order: joy
 
 ## Hardware Requirements
 
-- Arduino Mega 2560. The library compiles for no other board.
+- Arduino Mega 2560. The library supports no other board.
 - M1Shield with a display. Select its provider at the top of the sketch: uncomment exactly one and comment out the rest.
 - A shield with the current pin map: revision 1.5, or a board checked as [Checking a Board](../../../docs/Compatibility.md#checking-a-board) shows. `M1Shield.begin()` drives pins 4 and 10 to 13 and the sketch reads the buttons on 40, 41 and A8 to A11; on a board wired for the map before 1.4.0 the buttons go unread, and MENU on pin 10 shorts the blue LED output, held HIGH, to ground when pressed.
 - Serial Monitor at 115200 baud.
@@ -81,7 +81,7 @@ Joystick: UP
 Joystick: CENTER
 ```
 
-Without a card the status line is `SD Card Status: no card`, and it takes about two seconds to appear. With a card that does not answer the way a card has to it is `card error`, and with one that holds no FAT16 or FAT32 volume `no FAT volume`. If the display cannot be started, `Display failed to initialize. Check the display provider and the wiring.` follows `Initializing M1Shield...`, and `M1Shield ready!` is left out.
+Without a card the status line is `SD Card Status: no card`, and it takes about two seconds to appear. With a card that does not answer the way a card has to it is `card error`, and with one that holds no FAT16 or FAT32 volume `no FAT volume` ([SD Cards](../../../docs/Compatibility.md#sd-cards)). If the display cannot be started, `Display failed to initialize. Check the display provider and the wiring.` follows `Initializing M1Shield...`, and `M1Shield ready!` is left out.
 
 ## See Also
 

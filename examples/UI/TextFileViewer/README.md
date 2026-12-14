@@ -40,7 +40,7 @@ The direction buttons repeat while they are held. The joystick pages and scrolls
 ## Hardware Requirements
 
 - Arduino Mega 2560 with the M1Shield and one of the supported displays
-- An SD card (FAT16 or FAT32) in the slot of the shield; each sketch page says what it has to hold
+- An SD card (FAT16 or FAT32, see [SD Cards](../../../docs/Compatibility.md#sd-cards)) in the slot of the shield; each sketch page says what it has to hold
 
 ## See Also
 

@@ -45,7 +45,7 @@ The bytes offered are the Z80 restart instructions `RST 10H` to `RST 38H` (0xD7,
 
 ## Hardware Requirements
 
-- Arduino Mega 2560. The library compiles for no other board.
+- Arduino Mega 2560. The library supports no other board.
 - A TRS-80 Model I that is switched on, connected to the Mega through the M1Shield or wired as in the [Pin Mapping](../../../../docs/PinMapping.md).
 - 16 KB of RAM (0x4000 to 0x7FFF) for the probe at 0x7000. On a 4 KB machine, whose RAM ends at 0x4FFF, that line is no verdict on the RAM.
 - Serial Monitor at 115200 baud.

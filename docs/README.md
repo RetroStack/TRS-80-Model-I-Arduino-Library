@@ -58,7 +58,7 @@ The library is organized into several key areas:
 
 ### Help
 
-- [**Troubleshooting**](Troubleshooting.md) - What to check when a display stays blank, nothing is logged, or the SD card or the Model I does not answer, and how to ask for help.
+- [**Troubleshooting**](Troubleshooting.md) - What to check when a display stays blank, nothing is logged, a sketch hangs or restarts, or the SD card or the Model I does not answer, and how to ask for help.
 
 ### Development & Debugging
 

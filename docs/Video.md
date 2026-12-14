@@ -156,6 +156,8 @@ Enables or disables lowercase character support.
 
 _Without lowercase mod enabled, all lowercase characters will be converted to uppercase. See [Character Conversion](#character-conversion) for the codes this covers._
 
+The setting is not checked against the hardware. On a Model I without the modification, `true` writes codes of which its video RAM does not keep bit 6, so lower-case letters show as other characters; this is reasoned from the circuit, not measured.
+
 ### `bool isAutoScroll() const`
 
 Returns whether auto-scroll is on, as set with `setAutoScroll()`.

@@ -42,7 +42,7 @@ No input switches the page: the pages change by time alone. The last input shows
 
 ## Hardware Requirements
 
-- Arduino Mega 2560. The library compiles for no other board.
+- Arduino Mega 2560. The library supports no other board.
 - M1Shield with a display. Select its provider at the top of the sketch: uncomment exactly one and comment out the rest.
 - A shield with the current pin map: revision 1.5, or a board checked as [Checking a Board](../../../docs/Compatibility.md#checking-a-board) shows. `M1Shield.begin()` drives pins 4 and 10 to 13 and the sketch reads the buttons on 40, 41 and A8 to A11; on a board wired for the map before 1.4.0 the buttons go unread, and MENU on pin 10 shorts the blue LED output, held HIGH, to ground when pressed.
 - Serial Monitor at 115200 baud.

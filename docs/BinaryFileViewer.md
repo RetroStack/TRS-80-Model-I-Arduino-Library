@@ -158,7 +158,7 @@ The directions are the direction buttons, and the joystick once the sketch has c
 
 The viewer never refuses to open. A page that cannot be read leaves it open with a message in place of the dump, and at the offset it was at. The message says which of four things went wrong:
 
-- no card could be mounted: an empty slot, "No SD card", a card that answers and gives up in its initialisation, "SD card not working", or a card without a FAT16 or FAT32 volume, such as an exFAT or an unformatted card, "Card not FAT16/32"
+- no card could be mounted: an empty slot, "No SD card", a card that answers and gives up in its initialisation, "SD card not working", or a card without a FAT16 or FAT32 volume that the SD library reads, such as an exFAT or an unformatted card or one with a GUID partition map ([SD Cards](Compatibility.md#sd-cards)), "Card not FAT16/32"
 - the card is mounted and the file cannot be opened
 - the file was opened and the page could not be read; a page at or past the end of a file that has become shorter is no such failure, and shows the last page of the file as it is now
 - there is no memory for the page: the heap has no room for it with 512 bytes to spare beside it, see [Notes](#notes)

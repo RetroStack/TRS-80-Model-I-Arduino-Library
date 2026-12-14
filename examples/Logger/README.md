@@ -32,9 +32,9 @@ The calls that end in `F` take their format string with `F()`, which keeps it in
 
 ## Hardware Requirements
 
-- Arduino Mega 2560. The library compiles for no other board.
+- Arduino Mega 2560. The library supports no other board.
 - Serial Monitor at 115200 baud. All three sketches use this rate.
-- SDCardLogger and CompositeLogger: the M1Shield with its display. SDCardLogger also takes an SD card, formatted as FAT16 or FAT32, and names its file in 8.3 form.
+- SDCardLogger and CompositeLogger: the M1Shield with its display. SDCardLogger also takes an SD card, formatted as FAT16 or FAT32 ([SD Cards](../../docs/Compatibility.md#sd-cards)), and names its file in 8.3 form.
 
 None of the sketches takes the bus of a Model I, and none has to be connected.
 

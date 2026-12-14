@@ -4,7 +4,7 @@
 
 TRS-80 Model1 is an Arduino library for interfacing with TRS-80 Model I hardware via the 40-pin edge connector. Control memory, video, keyboard, and bus signals to create ROM dumpers ([ROMDumper](examples/Model1/ROM/ROMDumper/README.md) writes the ROMs to an SD card), RAM testers, and custom peripherals.
 
-**Hardware Required:** An Arduino Mega 2560. The library builds for no other board.
+**Hardware Required:** An Arduino Mega 2560. The library supports no other board.
 
 ![Overview](Images/Overview.png)
 
@@ -122,7 +122,7 @@ The library is not in the index of the Arduino Library Manager. Only `0.92-alpha
 3. **Install what it depends on** with the Library Manager. A ZIP or a clone does not bring these along:
    - **Adafruit GFX Library** and **Adafruit BusIO**, which a sketch with `M1Shield.h`, a screen or a display provider compiles, and **SD**, which a sketch that uses the SD card compiles. A sketch that only talks to the Model I compiles none of them, but they are dependencies of the library: install them once.
    - The driver of your display. **Adafruit ST7735 and ST7789 Library** has the ST7789, ST7735 and ST7796 drivers, and every example with a display uses it. The other panels need **Adafruit ILI9341**, **Adafruit HX8357 Library**, **Adafruit SSD1306** or **Adafruit SH110X**.
-4. **Select the board** Arduino Mega or Mega 2560. The library builds for no other board.
+4. **Select the board** Arduino Mega or Mega 2560. The library supports no other board.
 5. **Connect** the Arduino Mega 2560 to the Model I while both are switched off, with the M1Shield or by direct wiring. See [Connection Options](#connection-options). The shield has to have the pin map of this library: revision 1.5, or a board checked as [Checking a Board](docs/Compatibility.md#checking-a-board) shows, before you press any of its buttons.
 6. **Try an example**: `examples/M1Shield/SimpleM1Shield` or `examples/Model1/Model1/SimpleModel1`. The Arduino IDE lists the library, and its examples, as **TRS-80 Model1**. With verbose output of the compiler switched on, the line `Using library TRS-80 Model1 at version ... in folder: ...` names the copy that was built; when it is not the new one, see [The Sketch Builds Another Copy of the Library](docs/Troubleshooting.md#the-sketch-builds-another-copy-of-the-library).
 
@@ -154,7 +154,7 @@ Most examples come as a Simple and a Comprehensive sketch for progressive learni
 
 **[Complete Documentation](docs/)** - Detailed API reference and guides
 
-- **[Troubleshooting](docs/Troubleshooting.md)** - What to check when a display stays blank, nothing is logged, or the SD card or the Model I does not answer, and how to ask for help
+- **[Troubleshooting](docs/Troubleshooting.md)** - What to check when a display stays blank, nothing is logged, a sketch hangs or restarts, or the SD card or the Model I does not answer, and how to ask for help
 - **[Compatibility](docs/Compatibility.md)** - The board, the versions the library is built with, the display providers with their driver libraries, and the shield revisions
 - **[Releasing](RELEASING.md)** - The release checklist, and the steps to register with the Arduino Library Manager
 - **[Contributing](CONTRIBUTING.md)** - How to build, test and check a change, and what a pull request needs

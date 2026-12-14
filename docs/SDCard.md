@@ -102,12 +102,12 @@ enum SDCardStatus : uint8_t
 
 `mount()`, `remount()` and `open()` only say that they failed. `getStatus()` says why, and `getStatusText()` turns its answer into a short text held in flash for a log line or a display: `card mounted`, `no card`, `card error` or `no FAT volume`. Print it with `Serial.println()`, or log it with `%S` in an `F()` format.
 
-| `SDCardStatus`                 | Meaning                                                                                                        |
-| ------------------------------ | -------------------------------------------------------------------------------------------------------------- |
-| `SD_CARD_STATUS_OK`            | A card is mounted                                                                                              |
-| `SD_CARD_STATUS_NO_CARD`       | Nothing answers the first command: no card in the slot, or the slot is not connected                           |
-| `SD_CARD_STATUS_CARD_ERROR`    | Something answers, but the card does not get through its initialisation                                        |
-| `SD_CARD_STATUS_NO_FAT_VOLUME` | The card works, but the SD library finds no FAT16 or FAT32 volume on it, as on an exFAT or an unformatted card |
+| `SDCardStatus`                 | Meaning                                                                                                                                                                                 |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SD_CARD_STATUS_OK`            | A card is mounted                                                                                                                                                                       |
+| `SD_CARD_STATUS_NO_CARD`       | Nothing answers the first command: no card in the slot, or the slot is not connected                                                                                                    |
+| `SD_CARD_STATUS_CARD_ERROR`    | Something answers, but the card does not get through its initialisation                                                                                                                 |
+| `SD_CARD_STATUS_NO_FAT_VOLUME` | The card works, but the SD library finds no FAT16 or FAT32 volume on it, as on an exFAT or an unformatted card or one with a GUID partition map ([SD Cards](Compatibility.md#sd-cards)) |
 
 ```cpp
 File file = SDCard.open("notes.txt", FILE_READ);

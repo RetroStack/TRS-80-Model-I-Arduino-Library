@@ -31,7 +31,7 @@ Logs to the Serial Monitor with a `SerialLogger`: lines of the sketch, an error 
 
 ## Hardware Requirements
 
-- Arduino Mega 2560. The library compiles for no other board.
+- Arduino Mega 2560. The library supports no other board.
 - Serial Monitor at 115200 baud.
 
 The sketch never activates the TEST signal, so it does not take the bus, and no Model I has to be connected. The state lines then show what the open bus pins read.

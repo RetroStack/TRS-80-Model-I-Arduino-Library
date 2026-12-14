@@ -61,8 +61,8 @@ For each ROM file the library logs two lines, one from `Model1` with the bytes, 
 
 ## Hardware Requirements
 
-- Arduino Mega 2560. The library compiles for no other board.
-- M1Shield with an SD card formatted as FAT16 or FAT32 in its slot. A display is not needed; if one is fitted, select its provider at the top of the sketch (uncomment exactly one and comment out the rest), so that an SPI panel stays off the card's bus.
+- Arduino Mega 2560. The library supports no other board.
+- M1Shield with an SD card formatted as FAT16 or FAT32 in its slot ([SD Cards](../../../../docs/Compatibility.md#sd-cards)). A display is not needed; if one is fitted, select its provider at the top of the sketch (uncomment exactly one and comment out the rest), so that an SPI panel stays off the card's bus.
 - A TRS-80 Model I that is switched on, connected through the M1Shield. Connect it only while both machines are off, and switch them on in the [Power Order](../../../../docs/PinMapping.md#power-order).
 - Serial Monitor at 115200 baud.
 

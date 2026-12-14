@@ -33,7 +33,7 @@ When `Model1.activateTestSignal()` refuses the bus, the sketch prints `The bus w
 
 ## Hardware Requirements
 
-- Arduino Mega 2560. The library compiles for no other board.
+- Arduino Mega 2560. The library supports no other board.
 - A TRS-80 Model I that is switched on, with its screen, connected to the Mega through the M1Shield or wired as in the [Pin Mapping](../../../../docs/PinMapping.md).
 - Something that makes the cassette output audible, to hear the tones. The Model I has no speaker.
 - Serial Monitor at 115200 baud.

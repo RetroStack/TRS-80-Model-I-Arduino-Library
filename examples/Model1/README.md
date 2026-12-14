@@ -34,7 +34,7 @@ The two Cassette sketches call `Model1.begin()` without a refresh timer. Their R
 
 ## Hardware Requirements
 
-- Arduino Mega 2560. The library compiles for no other board.
+- Arduino Mega 2560. The library supports no other board.
 - A TRS-80 Model I that is switched on, connected to the Mega through the M1Shield or wired as in the [Pin Mapping](../../docs/PinMapping.md).
 - Serial Monitor at 115200 baud. SimpleVideo and SimpleViewPort print only their banner and the lines about pin 17 and a refused bus; their output is the Model I screen.
 

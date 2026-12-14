@@ -19,7 +19,7 @@ Both sketches take the bus for each demonstration and release it afterwards, wit
 
 ## Hardware Requirements
 
-- Arduino Mega 2560. The library compiles for no other board.
+- Arduino Mega 2560. The library supports no other board.
 - A TRS-80 Model I that is switched on, connected to the Mega through the M1Shield or wired as in the [Pin Mapping](../../../docs/PinMapping.md).
 - Serial Monitor at 115200 baud.
 
