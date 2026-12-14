@@ -8,11 +8,11 @@ This documentation covers the TRS-80 Model1 library, which lets an Arduino Mega 
 
 The TRS-80 Model1 library transforms your Arduino Mega 2560 into a powerful peripheral controller for the TRS-80 Model I. By connecting to the computer's edge connector, the Arduino can:
 
-- **Read and write memory** including RAM, ROM, and video memory
+- **Read and write memory**: read the ROM, and read and write RAM and video memory
 - **Monitor and control** all bus signals and hardware states
 - **Drive the cassette port** with raw bits and tones, and switch the cassette remote and the video mode
 - **Provide modern interfaces** with displays, buttons, and logging
-- **Debug and analyze** the TRS-80's operation in real-time
+- **Inspect the machine**: take the bus with TEST* and read its memory and its screen, or read every bus line at one moment with `Model1.getState()`; nothing samples the bus while the Z80 runs
 
 This library is ideal for:
 

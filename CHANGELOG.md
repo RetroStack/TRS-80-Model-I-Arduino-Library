@@ -1073,6 +1073,15 @@ date and title.
   and the second column of `keywords.txt` is its token in the template,
   `.editorconfig` and `index-check.py`, which reports a wrong one as
   `token`.
+- **Releases and the description:** `CONTRIBUTING.md` and `RELEASING.md`
+  say that a Breaking change that asks a sketch to change gets its lines
+  in `docs/Migration.md` in the same commit, that a breaking release has
+  its section and its row in Where to Start there, and that any other
+  release joins the last row. `library.properties` describes the screen
+  framework, the SD card tools and the loggers as well as the bus, and
+  `docs/README.md` no longer promises real-time debugging and analysis:
+  the library reads the bus lines at one moment or takes the bus, and
+  nothing samples it while the Z80 runs.
 
 ## 2.4.1 - 12 December 2026 - Open Items of the Fourth Sweep
 
