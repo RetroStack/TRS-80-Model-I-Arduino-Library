@@ -308,8 +308,9 @@ void Model1Class::end()
     // The warnings of begin() do not hold for an interface that is shut down
     _warningFlags &= (uint16_t)~BEGIN_WARNINGS;
 
-    // Said after every line is released; the end() that begin() starts with
-    // has nothing to report
+    // Said after every line is released. The end() of a first begin() has
+    // nothing to report; the one a later begin() starts with releases what
+    // the earlier one set up, and says so.
     if (begun)
     {
         _logDebugStep(F("end"), F("every line released"));

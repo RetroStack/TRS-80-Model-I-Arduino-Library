@@ -114,10 +114,11 @@ public:
     // ---------- Memory
     uint8_t readMemory(uint16_t address);             // Read byte from memory; 0 if the bus is not mutable
     bool writeMemory(uint16_t address, uint8_t data); // Write byte to memory; false if the bus is not mutable
-    // A length of 0 is not refused by the block calls, printMemoryContents() included: each warns, does nothing and
-    // returns true, or nullptr from the readMemory() that allocates, before the bus is checked. dumpMemoryToSD() is
-    // the exception: it refuses a length of 0 with an error, as a dump of nothing would replace the file with an
-    // empty one.
+    // A length of 0 is not refused by the block calls, printMemoryContents() included, once the other arguments have
+    // passed: a null pointer, and for printMemoryContents() a bytesPerLine outside 1 to 60, is refused first. Each
+    // then warns, does nothing and returns true, or nullptr from the readMemory() that allocates, before the bus is
+    // checked. dumpMemoryToSD() is the exception: it refuses a length of 0 with an error, as a dump of nothing would
+    // replace the file with an empty one.
     uint8_t *readMemory(uint16_t address, uint16_t length);                                              // Read memory block into a new buffer that the caller must free(); nullptr if refused
     bool readMemory(uint16_t address, uint8_t *buffer, uint16_t length);                                 // Read memory block into a buffer of the caller that holds length bytes; false if refused or buffer is null
     bool writeMemory(uint16_t address, const uint8_t *data, uint16_t length);                            // Write memory block; false if refused
@@ -139,18 +140,18 @@ public:
     bool triggerInterrupt(uint8_t interrupt, uint16_t timeoutPolls = 1000); // Trigger interrupt; the timeout counts polls of INT_ACK*; false if not acknowledged, TEST* is active or begin() has not run
     bool activateInterruptRequestSignal();                                  // Activate interrupt request signal; true if this board asserts it, also when it already did; false if refused: begin() has to have run
     void deactivateInterruptRequestSignal();                                // Deactivate interrupt request signal
-    bool hasActiveInterruptRequestSignal() const;                           // Check if interrupt request signal is active
+    bool hasActiveInterruptRequestSignal() const;                           // Check if the INT* line reads low: asserted by this board, or pulled low by another device or a Model 1 that is off
 
     // ---------- Test Signal
     bool activateTestSignal();        // Activate test signal and take the bus; begin() has to have run, this board must not hold WAIT*, and a Model 1 that reads powered on pin 17 must not hold SYS_RES* (CPU in reset); true if the bus is taken, also when it already was
     void deactivateTestSignal();      // Release the bus pins, whatever TEST* reads, then deactivate test signal; refused after the release if begin() has not run
-    bool hasActiveTestSignal() const; // Check if test signal is active
+    bool hasActiveTestSignal() const; // Check if the TEST* line reads low: asserted by this board, or pulled low by another device or a Model 1 that is off
     bool isMutable() const;           // Check if the bus was taken with activateTestSignal() and can be driven
 
     // ---------- Wait Signal
     bool activateWaitSignal();        // Activate wait signal; true if this board asserts it, also when it already did; false if refused: begin() has to have run
     void deactivateWaitSignal();      // Deactivate wait signal
-    bool hasActiveWaitSignal() const; // Check if wait signal is active
+    bool hasActiveWaitSignal() const; // Check if the WAIT* line reads low: asserted by this board, or pulled low by another device or a Model 1 that is off
 
     // ---------- State
     char *getState() const;              // Get current state as a new string that the caller must free(); nullptr when memory is out

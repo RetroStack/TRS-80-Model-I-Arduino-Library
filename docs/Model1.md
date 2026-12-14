@@ -72,7 +72,7 @@ You most likely never will need `end()`.
 
 `end()` leaves nothing asserted and nothing driven. It releases the bus if the TEST* signal is active, deasserts WAIT* and INT*, and makes TEST*, WAIT*, INT*, SYS_RES* and INT_ACK* inputs without pull-up, as they were before `begin()`. It clears the latches of the strobes and of both buses as well, so that every bus pin is an input without pull-up. If `begin(1)` or `begin(2)` selected a refresh timer, its interrupt is switched off and the timer is put back into the configuration the Arduino core gives it (8-bit phase-correct PWM at a prescaler of 64), so `analogWrite()` works on its pins again. After `end()`, every call that asserts TEST*, WAIT* or INT* is refused until `begin()` has been called again.
 
-`begin()` can be called again at any time, for example to select another refresh timer. It does what `end()` does first: a bus that is still taken is released in the right order, and the earlier timer selection does not survive.
+`begin()` can be called again at any time, for example to select another refresh timer. It does what `end()` does first: a bus that is still taken is released in the right order, and the earlier timer selection does not survive. With a logger set, it logs what that `end()` logs, as [Loggers](#loggers) says.
 
 `begin()` configures the pins listed in the [Pin Mapping](PinMapping.md). Several of them are also the Mega's Serial1, Serial2 and Serial3 pins, so those serial ports cannot be used together with this library. With a logger set, `begin()` reads whether the transmitter or the receiver of each of the three is on, and logs one warning for each port that is started, such as `Model1: begin(): Serial1 is started, and its pins 18 and 19 carry IN* and RD*; call Serial1.end()`. It changes no pin. Without a logger the ports are not read; `setLogger()` reads them when it is called after `begin()`, and warns of each port that is started then.
 
@@ -119,7 +119,7 @@ Without a logger nothing is logged; a method that returns a value still reports 
 
 No bus cycle logs while it runs: a cycle has interrupts off, and a log line would hold up the refresh interrupt for milliseconds. A cycle goes by the record this class keeps of the direction of each bus, not by the direction registers. `deactivateTestSignal()` has one error for a cycle that found the address bus not writable and left it undriven; through this class it does not come, as a bus is always writable where a cycle drives it, and a write cycle makes the data bus writable itself. A direction changed with `Model1LowLevel` is not in that record and goes undetected: see [Taking the Bus First](Model1LowLevel.md#taking-the-bus-first).
 
-At the debug level the interface says when it changes hands, in one line each: `activateTestSignal()` before TEST* goes low, as `Model1: activateTestSignal(): taking the bus`; `deactivateTestSignal()` once TEST* is released and the Model I has its bus back; and `end()` once every line is released, after a `begin()` only. Each is logged outside the take-over and the release, so that it holds neither the Model I nor the refresh up. `begin()` logs no such line: sketches call it before `setLogger()`.
+At the debug level the interface says when it changes hands, in one line each: `activateTestSignal()` before TEST* goes low, as `Model1: activateTestSignal(): taking the bus`; `deactivateTestSignal()` once TEST* is released and the Model I has its bus back; and `end()` once every line is released, after a `begin()` only. Each is logged outside the take-over and the release, so that it holds neither the Model I nor the refresh up. A first `begin()` logs no such line, whether a logger is set or not. A `begin()` that follows an earlier one starts with `end()` and logs what that `end()` logs: the release of a bus that was still taken, and `Model1: end(): every line released`.
 
 The logger set here covers the whole hardware stack: a `Video`, `ROM`, `Keyboard` or `Cassette` object without a logger of its own logs to this one. A logger set on such an object with its own `setLogger()` wins for that object.
 
@@ -306,9 +306,9 @@ if (!Model1.isPowered()) {
 - **`bool triggerInterrupt(uint8_t interrupt, uint16_t timeoutPolls = 1000)`** - Request an interrupt and answer its acknowledge with a byte
 - **`bool activateInterruptRequestSignal()`** - Manually activate the interrupt request signal; `false` when refused
 - **`void deactivateInterruptRequestSignal()`** - Manually deactivate the interrupt request signal
-- **`bool hasActiveInterruptRequestSignal() const`** - Check if the interrupt request signal (INT*) is currently active
+- **`bool hasActiveInterruptRequestSignal() const`** - Check if the INT* line is low, which is its active level
 
-`hasActiveInterruptRequestSignal()` reads the level of the INT* line, as `hasActiveTestSignal()` does for TEST*: it is `true` between `activateInterruptRequestSignal()` and `deactivateInterruptRequestSignal()`, and also while another device pulls the line low. Before `begin()` and after `end()` the query reports what the Model I holds on the line.
+`hasActiveInterruptRequestSignal()` reads the level of the INT* line, as `hasActiveTestSignal()` does for TEST*: it is `true` between `activateInterruptRequestSignal()` and `deactivateInterruptRequestSignal()`, and also while another device pulls the line low, as a Model I that is switched off does. Before `begin()` and after `end()` the query reports what the Model I holds on the line.
 
 `activateInterruptRequestSignal()` and `triggerInterrupt()` need `begin()` first. Before `begin()`, and after `end()`, this board has not taken the INT* pin over, so the call is refused: it logs one error, `Model1: triggerInterrupt(): not initialized; call begin() first` with the name of the method, and both return `false`, `triggerInterrupt()` without polling. Otherwise `activateInterruptRequestSignal()` returns `true`: this board asserts INT*, also when it already did.
 
@@ -365,13 +365,13 @@ Controls whether the CPU is held in a wait state.
 
 - **`bool activateWaitSignal()`** - Put CPU in wait state; `false` when refused
 - **`void deactivateWaitSignal()`** - Release CPU from wait state
-- **`bool hasActiveWaitSignal() const`** - Check if the WAIT* signal is currently active
+- **`bool hasActiveWaitSignal() const`** - Check if the WAIT* line is low, which is its active level
 
 `activateWaitSignal()` asserts WAIT* and `deactivateWaitSignal()` releases it to its pull-up, as the INT* calls do. Neither needs the TEST* signal. `activateWaitSignal()` needs `begin()` first: before `begin()`, and after `end()`, this board has not taken the WAIT* pin over, so the call is refused with one error in the log and returns `false`. Otherwise it returns `true`: this board asserts WAIT*, also when it already did. A call that finds the signal in the state it asks for, asserted or released by this board, changes nothing and is a warning in the log. By the Z80 manual a CPU that is held in a wait state runs no refresh cycles, so a long wait puts the contents of dynamic RAM at risk as a held bus does. This has not been measured on a Model I.
 
 **Release WAIT* before you take the bus.** The order is `deactivateWaitSignal()` first, then `activateTestSignal()`. A Z80 answers a bus request at the end of a machine cycle, and a CPU that is held in a wait state does not end its cycle. A Model I with the [TEST modification](TESTMod.md#the-wait-signal-has-to-be-released-first) lets go of its bus only when the CPU has granted it, so it would go on driving the address and control lines while the Arduino starts to drive them as well. `activateTestSignal()` is therefore refused while this board holds WAIT* active, on every Model I: the library cannot tell which one has the modification. A WAIT* that another device holds low is not refused, as a Model I that is switched off reads low there as well; with a logger the call warns of it, as [TEST Signal Control](#test-signal-control) says. The other order is not refused: `activateWaitSignal()` while the bus is taken holds the CPU once the bus is given back, and WAIT* then has to be released before the bus can be taken again. All of this follows from the timing diagrams of the Z80 and the circuit of the modification; it has not been measured on a Model I.
 
-`hasActiveWaitSignal()` reads the level of the WAIT* line: it is `true` between `activateWaitSignal()` and `deactivateWaitSignal()`. Before `begin()` and after `end()` the pin is an input and the query reports what the Model I holds on the line.
+`hasActiveWaitSignal()` reads the level of the WAIT* line, as `hasActiveTestSignal()` does for TEST*: it is `true` between `activateWaitSignal()` and `deactivateWaitSignal()`, and also while another device pulls the line low, as a Model I that is switched off does. Before `begin()` and after `end()` the pin is an input and the query reports what the Model I holds on the line.
 
 ## State Reporting
 

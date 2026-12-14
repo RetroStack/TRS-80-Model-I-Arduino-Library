@@ -900,6 +900,20 @@ date and title.
   example gets its `.wbench` now that Patchbay names a new bench
   `.patchbay`, and no longer promises that a bench saved unchanged stays
   the same, which was not checked beyond the banner.
+- **Model1:** the comments of `Model1.h` and `Video.h` said that a length
+  of 0 is a warning and `true` before anything else is checked; a null
+  pointer, and for `printMemoryContents()` a `bytesPerLine` outside 1 to
+  60, is refused first, and the comments say so. `docs/Model1.md` and the
+  comment of `end()` said that `begin()` logs no release line, which holds
+  for a first `begin()` only: a later one logs what the `end()` it starts
+  with logs. The comments and the page of `hasActiveTestSignal()`,
+  `hasActiveWaitSignal()` and `hasActiveInterruptRequestSignal()` say
+  alike that each reads the line, which another device, or a Model I that
+  is off, pulls low as well. The level table of `docs/ILogger.md` and the
+  contributor rules gave a warning only to a call with nothing to do or a
+  corrected argument; they now name the hazards and requirements the bus
+  layer warns of, the refresh notice of `begin(1)` and `begin(2)` among
+  them, which stays a warning.
 
 ## 2.4.1 - 12 December 2026 - Open Items of the Fourth Sweep
 

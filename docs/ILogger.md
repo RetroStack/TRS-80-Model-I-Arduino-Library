@@ -29,12 +29,14 @@ enum Level : uint8_t { LOGGER_LEVEL_DEBUG, LOGGER_LEVEL_INFO, LOGGER_LEVEL_WARN,
 
 The levels are ordered from the least to the most severe. Outside of a logger class the names carry the class: `ILogger::LOGGER_LEVEL_WARN`.
 
-| Level                | Methods                              | Prefix    | What the library logs at it                                  |
-| -------------------- | ------------------------------------ | --------- | ------------------------------------------------------------ |
-| `LOGGER_LEVEL_DEBUG` | `debug()`, `debugF()`, `logDebugF()` | `[DBUG] ` | Progress, such as the bytes of a dump written so far         |
-| `LOGGER_LEVEL_INFO`  | `info()`, `infoF()`, `logInfoF()`    | `[INFO] ` | Outcomes, such as a file that was written                    |
-| `LOGGER_LEVEL_WARN`  | `warn()`, `warnF()`, `logWarnF()`    | `[WARN] ` | A call with nothing to do, or an argument that was corrected |
-| `LOGGER_LEVEL_ERROR` | `err()`, `errF()`, `logErrF()`       | `[ERR ] ` | A call that was refused or that failed                       |
+| Level                | Methods                              | Prefix    | What the library logs at it                                                                                   |
+| -------------------- | ------------------------------------ | --------- | ------------------------------------------------------------------------------------------------------------- |
+| `LOGGER_LEVEL_DEBUG` | `debug()`, `debugF()`, `logDebugF()` | `[DBUG] ` | Progress, such as the bytes of a dump written so far                                                          |
+| `LOGGER_LEVEL_INFO`  | `info()`, `infoF()`, `logInfoF()`    | `[INFO] ` | Outcomes, such as a file that was written                                                                     |
+| `LOGGER_LEVEL_WARN`  | `warn()`, `warnF()`, `logWarnF()`    | `[WARN] ` | A call with nothing to do, an argument that was corrected, or a hazard or a requirement the call goes on past |
+| `LOGGER_LEVEL_ERROR` | `err()`, `errF()`, `logErrF()`       | `[ERR ] ` | A call that was refused or that failed                                                                        |
+
+The hazards and requirements are those the bus layer finds and cannot settle itself: a line that reads low on its pull-up, a Model I that appears to be off, a bus taken without memory refresh, a started `Serial1`, `Serial2` or `Serial3`, and the refresh timer of `Model1.begin(1)` or `begin(2)`, whose interrupt function has to call `Model1.nextUpdate()`, which the library cannot check. That last warning comes in a correct start as well: it names a duty of the sketch, not a fault.
 
 The prefix is what [SerialLogger](SerialLogger.md) and [SDCardLogger](SDCardLogger.md) start a line with. A logger of your own decides for itself how a level shows.
 

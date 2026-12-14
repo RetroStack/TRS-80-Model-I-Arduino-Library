@@ -243,14 +243,14 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield.be
 - `bool triggerInterrupt(uint8_t interrupt, uint16_t timeoutPolls = 1000)` // Trigger interrupt; the timeout counts polls of INT_ACK*; false if not acknowledged, TEST* is active or begin() has not run
 - `bool activateInterruptRequestSignal()` // Activate interrupt request signal; true if this board asserts it, also when it already did; false if refused: begin() has to have run
 - `void deactivateInterruptRequestSignal()` // Deactivate interrupt request signal
-- `bool hasActiveInterruptRequestSignal() const` // Check if interrupt request signal is active
+- `bool hasActiveInterruptRequestSignal() const` // Check if the INT* line reads low: asserted by this board, or pulled low by another device or a Model 1 that is off
 - `bool activateTestSignal()` // Activate test signal and take the bus; begin() has to have run, this board must not hold WAIT*, and a Model 1 that reads powered on pin 17 must not hold SYS_RES* (CPU in reset); true if the bus is taken, also when it already was
 - `void deactivateTestSignal()` // Release the bus pins, whatever TEST* reads, then deactivate test signal; refused after the release if begin() has not run
-- `bool hasActiveTestSignal() const` // Check if test signal is active
+- `bool hasActiveTestSignal() const` // Check if the TEST* line reads low: asserted by this board, or pulled low by another device or a Model 1 that is off
 - `bool isMutable() const` // Check if the bus was taken with activateTestSignal() and can be driven
 - `bool activateWaitSignal()` // Activate wait signal; true if this board asserts it, also when it already did; false if refused: begin() has to have run
 - `void deactivateWaitSignal()` // Deactivate wait signal
-- `bool hasActiveWaitSignal() const` // Check if wait signal is active
+- `bool hasActiveWaitSignal() const` // Check if the WAIT* line reads low: asserted by this board, or pulled low by another device or a Model 1 that is off
 - `char* getState() const` // Get current state as a new string that the caller must free(); nullptr when memory is out
 - `uint64_t getStateData() const` // Get the levels of all lines as packed data, laid out as in Model1LowLevel::getStateData()
 - `uint64_t getStateConfigData() const` // Get the direction of all lines as packed data, laid out as in Model1LowLevel::getStateConfigData()
