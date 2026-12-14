@@ -11,7 +11,8 @@
 #include "ILogger.h"
 #include "BusText.h"
 
-// The part AddressBus and DataBus share; they differ in the width of the port alone.
+// The part AddressBus and DataBus share. They differ in the width of the port, and DataBus also clears the latches of the pins
+// it makes inputs; AddressBus leaves its latches to _release() and to Model1Class::deactivateTestSignal().
 // CRTP, not a virtual _configurePort(): static dispatch is inlined on the bus-cycle path of Model1, which is timed in processor cycles.
 template <typename TDerived, typename TWidth>
 class BusBase
@@ -33,7 +34,10 @@ protected:
 
     // Make the pins inputs whatever the flag says: the direction register may have been written without it.
     // Then clear the latches, which leaves no pull-up on.
-    // The flag is left to setAsReadable(): set here, avr-gcc expands that into every write cycle, which then ends 10 processor cycles sooner.
+    // The flag is left to setAsReadable(): with begin() and end() among its callers, through this function, avr-gcc keeps it a
+    // function of its own.
+    // Set here, it is expanded into every write cycle, which then ends 10 processor cycles sooner: the write cycles would no
+    // longer be the instructions that the bus-cycle gate compares and that the bench checks were reasoned from.
     void _release()
     {
         static_cast<TDerived *>(this)->_configurePort((TWidth)0);

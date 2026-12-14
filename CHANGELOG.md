@@ -928,6 +928,20 @@ date and title.
   any zero, where the header and the index spoke of a length limit; and a
   refused `print()` of a negative number or a `float` logs an error for
   each step it writes in.
+- **Bus helpers:** no page named `uint8ToHex()`, `uint16ToHex()`,
+  `uint8ToBinary()`, `uint16ToBinary()`, `pinStatus()`, `busStatus()`
+  and `busStatus16()`, which `Model1.h` brings into every sketch and nine
+  Model1 examples use. `docs/Model1.md` has a Text Helpers section with
+  their buffer sizes and results, which `sig-check.py` compares with
+  `BusText.h`, and `docs/README.md` points to it beside `freeMemory()`.
+  The `romChecksumIsEmpty()` sample of `docs/ROM.md` includes the
+  `utils.h` it needs. `busStatus()` was said to give `?` for an unknown
+  direction; it gives it for a mix of inputs and outputs. The comments of
+  `BusBase.h` say that only `DataBus` clears its latches when it makes its
+  pins inputs, why `_release()` leaves the flag to `setAsReadable()`, and
+  the index that `_release()` clears the latches. `docs/Cassette.md`
+  gives `setLogger()` and `getLogger()` their Parameters and Returns, and
+  its Methods section is Port and Sound Methods, as on the sibling pages.
 
 ## 2.4.1 - 12 December 2026 - Open Items of the Fourth Sweep
 

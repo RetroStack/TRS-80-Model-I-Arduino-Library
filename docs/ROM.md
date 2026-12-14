@@ -96,11 +96,14 @@ Reads every byte of the ROM and adds the bytes up. The checksum is the lower 16 
 
 **Returns:** The checksum, 0 to 65535, in a `uint32_t`; 0, after one error in the log, when the ROM number is invalid or the bus is not mutable. A ROM can add up to 0 as well, so test `Model1.isMutable()` where the difference matters.
 
-A slot without a ROM reads the same byte at every address, 0xFF where the data bus floats and 0x00 where it is pulled low. That byte comes from the Model I alone: the Arduino clears the latches of its data bus pins after every write, so none of its pull-ups is on while it reads. The checksum of such a slot is the length of the slot times that byte, cut to 16 bits: 0xF000 or 0 for ROM A, B and C, 0xFC00 or 0 for ROM D. `romChecksumIsEmpty()` from `utils.h` tests for these two values. It cannot tell an empty slot from a ROM that happens to add up to one of them, so the SimpleROM example reports such a slot as "empty or faulty":
+A slot without a ROM reads the same byte at every address, 0xFF where the data bus floats and 0x00 where it is pulled low. That byte comes from the Model I alone: the Arduino clears the latches of its data bus pins after every write, so none of its pull-ups is on while it reads. The checksum of such a slot is the length of the slot times that byte, cut to 16 bits: 0xF000 or 0 for ROM A, B and C, 0xFC00 or 0 for ROM D. `romChecksumIsEmpty()` from `utils.h`, which a sketch includes for it, tests for these two values. It cannot tell an empty slot from a ROM that happens to add up to one of them, so the SimpleROM example reports such a slot as "empty or faulty":
 
 ```cpp
+#include <utils.h> // romChecksumIsEmpty(); neither Model1.h nor ROM.h brings it in
+
 uint32_t checksum = rom.getChecksum(3);
-if (romChecksumIsEmpty(checksum, rom.getROMLength(3))) {
+if (romChecksumIsEmpty(checksum, rom.getROMLength(3)))
+{
     Serial.println(F("ROM D appears empty or faulty"));
 }
 ```

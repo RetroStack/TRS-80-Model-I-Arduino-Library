@@ -15,7 +15,7 @@ class AddressBus : public BusBase<AddressBus, uint16_t>
     friend class BusBase<AddressBus, uint16_t>; // Calls _configurePort() and _writePort()
 
 private:
-    void _configurePort(uint16_t config); // Set port configuration for direction control
+    void _configurePort(uint16_t config); // Set port configuration for direction control; the latches are left as they are
     void _writePort(uint16_t value);      // Put a value on the address lines
 
 public:

@@ -67,6 +67,7 @@ PAGE_HEADERS = {
     'RenderManager.md': ['M1Shield.h'],
     'M1Shield.md': ['InputKernel.h'],
     'ContentScreen.md': ['UITheme.h', 'UIHints.h', 'utils.h'],
+    'Model1.md': ['BusText.h'],
 }
 
 # Names of its header a page does not have to mention: (page, name) -> the reason

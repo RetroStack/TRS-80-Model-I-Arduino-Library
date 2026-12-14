@@ -18,8 +18,8 @@ char *uint8ToHex(uint8_t value, char *buffer);      // Convert 8-bit value to tw
 char *uint16ToHex(uint16_t value, char *buffer);    // Convert 16-bit value to four upper-case hex digits, zero-padded, into a buffer of 5 bytes; nullptr without a buffer
 
 char pinStatus(bool value);       // Get pin status character ('o' for output, 'i' for input)
-char busStatus(uint8_t value);    // Get bus status character ('o' for output, 'i' for input, '?' for unknown)
-char busStatus16(uint16_t value); // Get status character of a 16-bit bus ('o' for output, 'i' for input, '?' for unknown or mixed)
+char busStatus(uint8_t value);    // Get the direction character of an 8-bit bus ('o' when all pins are outputs, 'i' when all are inputs, '?' for a mix)
+char busStatus16(uint16_t value); // Get the direction character of a 16-bit bus ('o' when all pins are outputs, 'i' when all are inputs, '?' for a mix)
 
 class ILogger; // Defined in ILogger.h; canLogAllocFailure() takes a pointer, so the name is enough
 

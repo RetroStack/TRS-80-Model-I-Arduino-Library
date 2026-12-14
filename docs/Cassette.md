@@ -8,7 +8,7 @@ The `Cassette` class provides control over the TRS-80 Model I cassette interface
 - [Configuration Methods](#configuration-methods)
   - [setLogger](#void-setloggerilogger-logger)
   - [getLogger](#ilogger-getlogger-const)
-- [Methods](#methods)
+- [Port and Sound Methods](#port-and-sound-methods)
   - [update](#bool-update)
   - [writeRaw](#bool-writerawbool-value1-bool-value2)
   - [readRaw](#bool-readraw)
@@ -49,15 +49,21 @@ Every method that reads or writes the port needs the bus: call `Model1.begin()` 
 
 Sets the logger used for errors and warnings.
 
+**Parameters:**
+
+- `logger`: Reference to an ILogger implementation
+
 _This is often useful for debugging as it tells what went wrong._
 
 Without a logger of its own, a Cassette logs to the logger of `Model1`, so `Model1.setLogger()` alone is enough to see its errors and warnings.
 
 ### `ILogger *getLogger() const`
 
-Returns the logger in use: the one set with `setLogger()`, else the one of `Model1`; `nullptr` when neither has one.
+Returns the logger in use: the one set with `setLogger()`, else the one of `Model1`.
 
-## Methods
+**Returns:** The logger, or `nullptr` when neither has one
+
+## Port and Sound Methods
 
 Every method here and under [Video Methods](#video-methods) that returns `bool`, apart from `readRaw()` and `is64CharacterMode()` without an argument and the two queries `isRemoteActive()` and `isCharGenB()`, returns `false` when it was refused: the bus is not mutable, or an argument is invalid. A bus that is not mutable is logged as one error per call, nothing is written to the port, and a tone or a song returns at once. The error names the method that made the check, as in `Cassette: update(): bus is not mutable; call Model1.activateTestSignal() first`. That is `update()` wherever a method reads the port through it first: for `play()`, for the six methods that switch the remote, the character generator or the video mode, for `is64CharacterMode()` and for a `writeRaw()` before the state was read.
 

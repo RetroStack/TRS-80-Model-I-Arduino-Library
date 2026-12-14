@@ -872,7 +872,7 @@ inlines away on the bus-cycle path.
 - `ILogger *_logger` // Protected: logger instance for debugging output
 - `volatile bool _writable` // Protected: flag indicating if bus is configured for writing
 - `void _setBus(bool writableOption)` // Protected: switch all pins to outputs or to inputs, unless the flag says they are: all ones for output, all zeros for input
-- `void _release()` // Protected: make the pins inputs whatever the flag says: the direction register may have been written without it
+- `void _release()` // Protected: make the pins inputs whatever the flag says: the direction register may have been written without it; then clear the latches, which leaves no pull-up on
 - `char *_getState(const __FlashStringHelper *owner, const __FlashStringHelper *label, size_t size, char status, TWidth value) const` // Protected: get the state of the bus as a new string of `size` bytes that the caller frees: label, direction status, flag and the pin levels `value` in binary; nullptr, logged under the class name `owner`, when memory is out
 - `BusBase()` // Constructor: no logger, bus taken as readable
 - `void begin()` // Initialize bus pins and configuration: inputs, written to the port whatever the flag says
@@ -1286,7 +1286,7 @@ The text of bus values and of pin and bus directions, for the state strings of t
 - `char* uint8ToHex(uint8_t value, char* buffer)` // Convert 8-bit value to two upper-case hex digits, zero-padded, into a buffer of 3 bytes; nullptr without a buffer
 - `char* uint16ToHex(uint16_t value, char* buffer)` // Convert 16-bit value to four upper-case hex digits, zero-padded, into a buffer of 5 bytes; nullptr without a buffer
 - `char pinStatus(bool value)` // Convert boolean to pin status character
-- `char busStatus(uint8_t value)` // Convert bus value to status character
+- `char busStatus(uint8_t value)` // Convert the direction of an 8-bit bus to a status character; '?' for a mix of inputs and outputs
 - `char busStatus16(uint16_t value)` // Convert the direction of a 16-bit bus to a status character; '?' for a mix of inputs and outputs
 - `bool canLogAllocFailure(ILogger* logger)` // Whether a line about a failed allocation can go to a logger now: there is one, and ALLOC_FAILURE_LOG_STACK (utils.h) bytes are free for the frames of the line. A line that cannot is counted, and the first one that can is preceded by a line with that count
 

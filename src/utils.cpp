@@ -100,8 +100,8 @@ static char directionStatus(uint16_t value, uint16_t allOutputs)
     return '?';
 }
 
-// Convert a bus status value to a character
-// 'o' for output, 'i' for input, '?' for unknown state
+// Convert the direction of an 8-bit bus to a character
+// 'o' when all 8 pins are outputs, 'i' when all are inputs, '?' for a mix
 char busStatus(uint8_t value)
 {
     return directionStatus(value, 0xffu);

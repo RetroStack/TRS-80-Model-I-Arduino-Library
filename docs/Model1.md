@@ -24,6 +24,7 @@
 - [TEST Signal Control](#test-signal-control)
 - [WAIT Signal Control](#wait-signal-control)
 - [State Reporting](#state-reporting)
+  - [Text Helpers](#text-helpers)
 - [Memory Display](#memory-display)
 - [Dumping Memory to SD Card](#dumping-memory-to-sd-card)
 - [Version Info](#version-info)
@@ -408,6 +409,30 @@ uint16_t address = (state >> 48) & 0xFFFF;
 uint8_t data = (state >> 40) & 0xFF;
 bool testAsserted = ((state >> 28) & 1) == 0; // TEST* is bit 28 and active low
 ```
+
+### Text Helpers
+
+```cpp
+char *uint8ToBinary(uint8_t value, char *buffer);
+char *uint16ToBinary(uint16_t value, char *buffer);
+char *uint8ToHex(uint8_t value, char *buffer);
+char *uint16ToHex(uint16_t value, char *buffer);
+char pinStatus(bool value);
+char busStatus(uint8_t value);
+char busStatus16(uint16_t value);
+```
+
+`Model1.h` brings these functions of `BusText.h` into every sketch: they need no include of their own, and the Model1 examples print their hex with them. `utils.h`, with `freeMemory()` and the helpers of the screens, is not among what `Model1.h` brings in.
+
+Each of the four conversions writes into a buffer of the caller and returns it, or `nullptr` for a null buffer; nothing is allocated. `uint8ToHex()` writes two upper-case hex digits and needs 3 bytes, `uint16ToHex()` four and 5 bytes, `uint8ToBinary()` eight `0` and `1` digits and 9 bytes, `uint16ToBinary()` sixteen and 17 bytes. The most significant digit comes first, leading zeros are written, and the last byte is the terminating zero.
+
+```cpp
+char hex[3];
+Serial.print(F("First byte of ROM A: 0x"));
+Serial.println(uint8ToHex(Model1.readMemory(0x0000), hex));
+```
+
+`pinStatus()`, `busStatus()` and `busStatus16()` give the direction characters of [`getState()`](#state-reporting). `pinStatus()` gives `o` for `true`, an output, and `i` for `false`. `busStatus()` and `busStatus16()` take the direction register of an 8-bit or a 16-bit bus, one bit for each pin and set for an output, and give `o` when every pin is an output, `i` when every pin is an input and `?` for a mix of the two.
 
 ## Memory Display
 
