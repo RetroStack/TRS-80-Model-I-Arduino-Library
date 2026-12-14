@@ -6,7 +6,7 @@
  * test, and they have drifted apart across a release before. The issue forms
  * offer the version as the placeholder of their Library version field, and the
  * newest entry of CHANGELOG.md is headed by it or by "Unreleased"; RELEASING.md
- * step 2 writes all of them by hand.
+ * steps 2 and 3 write all of them by hand.
  *
  * Run with: make -C extras/test
  *

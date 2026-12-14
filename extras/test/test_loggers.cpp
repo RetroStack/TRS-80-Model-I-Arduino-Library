@@ -565,7 +565,7 @@ static void testWriteForms()
 // write() with a buffer of more bytes than 16 bits count, which a host can hand over
 static void testSerialLongBuffer()
 {
-    printf("SerialLogger.write() with more than 65535 bytes\n");
+    printf("SerialLogger::write() with more than 65535 bytes\n");
     SerialLogger logger;
     std::string text(70000, 'x');
     std::string expected;

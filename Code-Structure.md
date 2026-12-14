@@ -1518,6 +1518,6 @@ order of `TESTS` in `extras/test/Makefile`:
 - `test_text.cpp` - binary and hex strings, the status characters of the buses, the line ends of the loggers, `FlashBuffer`, and paths in the smallest buffers
 - `test_screens.cpp`, with `test_screens_flow.cpp`, `test_screens_lists.cpp`, `test_screens_viewers.cpp` and `test_screens_trace.cpp` - `M1Shield` and the screens on a board the test plays: what the displays record, the pins, a change of screens, the dialogs, menus and rows of buttons, the file browser and the two viewers; `make -C extras/test trace` writes the draw-call trace
 - `test_screens.h` - the probe screens and the helpers the sources of `test_screens` share
-- `content_area.h` - the content area of a `ContentScreen` on a display of a size, for the tests that do not build the screens
+- `content_area.h` - the content area of a `ContentScreen` on a display of a size, for the tests that work it out without a screen
 - `stub/` - the Arduino core, `Adafruit_GFX`, `Print`, `String` and the SD library as far as the tests use them; `FakeRenderTarget.h`, a render target without a display; `FakeShield.h` and `FakeShield.cpp`, the board, the card, the tape of inputs and a display that records; `Model1Stub.cpp`, the part of `Model1` that `M1Shield` asks for
 - `check.h` - the `CHECK` macro and `checkSummary()` that every test includes

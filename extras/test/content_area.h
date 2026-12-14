@@ -5,8 +5,9 @@
  * the rule of RenderTarget.h for a small display, both of them header-only:
  * the width of the display less a border pixel at either side, and the height
  * that the header, the footer, the progress bar and a padding after each of
- * them leave. A test that does not build the screens computes the area here
- * the way they do, so that it follows the chrome when that changes.
+ * them leave. A test computes the area here the way the screens do, so that
+ * it follows the chrome when that changes: one that does not build the
+ * screens, and one that works a layout out apart from the screen.
  *
  * Authors: Marcel Erz (RetroStack)
  * License: MIT
