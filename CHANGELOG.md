@@ -510,6 +510,13 @@ date and title.
   longer asks a page to mention the name of a namespace, which
   `index-check.py` does not index either. Neither form is in `src/`
   today: both report what they reported before on the library.
+- **Checkers:** the check of the docs pages let a link with a fragment on
+  a folder pass, such as `../examples/Model1/Keyboard#controls`, which
+  GitHub opens without the fragment, though `doc-check.py --links` and
+  `readme-check.py` report it. The three checks are one now,
+  `link_problems()` in `doc-check.py`, which `readme-check.py` loads, so
+  every page follows one link rule. No page of the library has such a
+  link.
 
 ### Added
 

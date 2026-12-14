@@ -80,13 +80,6 @@ def excerpt_of(block, src_lines):
     return False
 
 
-anchor_cache = {}
-
-def anchors(path):
-    if path not in anchor_cache:
-        anchor_cache[path] = {a for _, _, a, _ in doc_check.headings(path)}
-    return anchor_cache[path]
-
 for rel in files:
     path = os.path.join(tree, rel)
     here = os.path.dirname(path)
@@ -115,15 +108,9 @@ for rel in files:
             h1.append(line[2:].strip())
         elif line.startswith('## '):
             h2.append(line[3:].strip())
-    for _, target, n in doc_check.links(path):
-        if re.match(r'^[a-z]+:', target):
-            continue
-        file_part, _, frag = target.partition('#')
-        dest = os.path.normpath(os.path.join(here, file_part)) if file_part else path
-        if not os.path.exists(dest):
-            report(rel, 'BROKEN', f'BROKEN {rel}:{n} -> {target}')
-        elif frag and (os.path.isdir(dest) or (dest.endswith('.md') and frag not in anchors(dest))):
-            report(rel, 'BROKEN ANCHOR', f'BROKEN ANCHOR {rel}:{n} -> {target}')
+    for kind, n, _, target in doc_check.link_problems(path):
+        kind = 'BROKEN' if kind == 'file' else 'BROKEN ANCHOR'
+        report(rel, kind, f'{kind} {rel}:{n} -> {target}')
     if fenced:
         report(rel, 'UNCLOSED FENCE', f'UNCLOSED FENCE {rel}')
     if len(h1) != 1 or not re.match(r'^\S.* Examples?$', h1[0]):

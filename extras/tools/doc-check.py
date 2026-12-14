@@ -9,9 +9,11 @@ A first argument that is a folder is a working tree of the library when it holds
 docs/ is checked; any other folder is taken as the docs folder itself. Without one, docs/ of the
 repository that holds this script. Without pages, every .md file of the docs folder is checked.
 
-Anchors follow GitHub: the heading text without markup, lower case, every character that is not a
-letter, a digit, a space, a hyphen or an underscore dropped, spaces to hyphens; a second heading
-with the same anchor gets -1, the third -2. Headings inside code fences do not count.
+The file of a relative link has to exist and its anchor has to stand in it; a fragment on a folder is
+a broken anchor. Anchors follow GitHub: the heading text without markup, lower case, every character
+that is not a letter, a digit, a space, a hyphen or an underscore dropped, spaces to hyphens; a second
+heading with the same anchor gets -1, the third -2. Headings inside code fences do not count.
+link_problems() is this rule for every checker: the docs check, --links and readme-check.py.
 A page is also checked for: one H1, a "Table of Contents" that lists every H2 in page order,
 "See Also" as the last H2, and non-ASCII characters. ALLOWED lists the problems a page has on purpose,
 each with its reason: they are printed as allowed and do not count, and an entry that is no longer
@@ -22,7 +24,7 @@ folder. The last line, "problems:", counts every problem that is not allowed.
 every .md file at the root of the tree but CHANGELOG.md, which is history, every .md file under
 .github/ and every README.md under extras/, without the hidden folders below them, such as the .build
 a Patchbay window leaves beside a bench. The file of a link has to exist and its anchor has to stand
-in it, as above, and a fragment on a folder is a broken anchor; no shape rule applies. Pages given
+in it, as above; no shape rule applies. Pages given
 after the tree are paths from the tree. The last line, "broken:", counts the broken links.
 """
 import os
@@ -92,6 +94,34 @@ def links(path):
     return out
 
 
+_anchors = {}
+
+
+def anchors(path):
+    """The anchors of a page, read once."""
+    if path not in _anchors:
+        _anchors[path] = {a for _, _, a, _ in headings(path)}
+    return _anchors[path]
+
+
+def link_problems(path, found=None):
+    """[(kind, line number, text, target)] of the broken relative links of a page, kind 'file' or 'anchor'.
+
+    found is the page's links() when the caller has them already. A link with a scheme (http:, https:,
+    mailto:) is not checked."""
+    out = []
+    for text, target, number in links(path) if found is None else found:
+        if re.match(r'^[a-z]+:', target):
+            continue
+        file_part, _, frag = target.partition('#')
+        dest = path if file_part == '' else os.path.normpath(os.path.join(os.path.dirname(path), file_part))
+        if not os.path.exists(dest):
+            out.append(('file', number, text, target))
+        elif frag and (os.path.isdir(dest) or (dest.endswith('.md') and frag not in anchors(dest))):
+            out.append(('anchor', number, text, target))
+    return out
+
+
 def toc(path, with_h3):
     for level, text, anchor, _ in headings(path):
         if text == 'Table of Contents' or level == 1 or level > (3 if with_h3 else 2):
@@ -102,13 +132,6 @@ def toc(path, with_h3):
 
 def check(docs, pages):
     broken = 0
-    cache = {}
-
-    def anchors(p):
-        if p not in cache:
-            cache[p] = {a for _, _, a, _ in headings(p)}
-        return cache[p]
-
     for page in pages:
         path = os.path.join(docs, page)
         key = os.path.relpath(path, os.path.dirname(os.path.abspath(docs))).replace(os.sep, '/')
@@ -127,19 +150,11 @@ def check(docs, pages):
                 in_toc = (text == 'Table of Contents')
                 if in_toc:
                     toc_start, toc_end = number, 10 ** 9
-        for text, target, number in links(path):
-            if re.match(r'^[a-z]+:', target):
-                continue  # http:, https:, mailto:
-            file_part, _, frag = target.partition('#')
-            dest = path if file_part == '' else os.path.normpath(os.path.join(os.path.dirname(path), file_part))
-            if not os.path.exists(dest):
-                problems.append('line %d: [%s](%s): no such file' % (number, text, target))
-                continue
-            if frag and dest.endswith('.md') and frag not in anchors(dest):
-                problems.append('line %d: [%s](%s): no such anchor' % (number, text, target))
-            if file_part == '' and has_toc:
-                if toc_start < number < toc_end:
-                    toc_targets.append(frag)
+        found = links(path)
+        for kind, number, text, target in link_problems(path, found):
+            problems.append('line %d: [%s](%s): no such %s' % (number, text, target, kind))
+        if has_toc:
+            toc_targets = [target[1:] for _, target, number in found if target.startswith('#') and toc_start < number < toc_end]
 
         # Shape of the page
         h1 = [h for h in hs if h[0] == 1]
@@ -169,8 +184,7 @@ def check(docs, pages):
         problems += ['allowed but not found, take it off the list: ' + p
                      for allowed_page, p in ALLOWED if allowed_page == key and p not in allowed]
 
-        n_links = len(links(path))
-        print('%-28s %3d links, %3d in the table of contents: %s' % (page, n_links, len(toc_targets), 'ok' if not problems else '%d problem(s)' % len(problems)))
+        print('%-28s %3d links, %3d in the table of contents: %s' % (page, len(found), len(toc_targets), 'ok' if not problems else '%d problem(s)' % len(problems)))
         for p in allowed:
             print('    allowed: %s [%s]' % (p, ALLOWED[(key, p)]))
         for p in problems:
@@ -194,26 +208,11 @@ def link_pages(tree):
 
 def check_links(tree, pages):
     broken = 0
-    cache = {}
-
-    def anchors(p):
-        if p not in cache:
-            cache[p] = {a for _, _, a, _ in headings(p)}
-        return cache[p]
-
     for page in pages:
         path = os.path.join(tree, page)
         found = links(path)
-        problems = []
-        for text, target, number in found:
-            if re.match(r'^[a-z]+:', target):
-                continue  # http:, https:, mailto:
-            file_part, _, frag = target.partition('#')
-            dest = path if file_part == '' else os.path.normpath(os.path.join(os.path.dirname(path), file_part))
-            if not os.path.exists(dest):
-                problems.append('line %d: [%s](%s): no such file' % (number, text, target))
-            elif frag and (os.path.isdir(dest) or (dest.endswith('.md') and frag not in anchors(dest))):
-                problems.append('line %d: [%s](%s): no such anchor' % (number, text, target))
+        problems = ['line %d: [%s](%s): no such %s' % (number, text, target, kind)
+                    for kind, number, text, target in link_problems(path, found)]
         print('%-36s %3d links: %s' % (page, len(found), 'ok' if not problems else '%d problem(s)' % len(problems)))
         for p in problems:
             print('    ' + p)
