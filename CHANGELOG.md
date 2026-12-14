@@ -661,6 +661,14 @@ date and title.
   only, and that the `F()` formats of the library's own lines are checked
   by review. The workflow's comment no longer counts `SimpleModel1` among
   the sketches that warn at "more".
+- **Examples:** `SupportReport` prints the clock the sketch was built for,
+  `Clock: 16000000 Hz` on a Mega, and its board entry, `Board: Arduino
+  Mega or Mega 2560`, `Arduino Mega ADK` or `another board entry`: a build
+  for another clock only warns, and the Arduino IDE hides that warning at
+  its default setting. It prints the library version as
+  `M1_VERSION_STRING`, in one call, and its README names the field of the
+  bug form as the form does, "Builder, Arduino core and IDE or CLI
+  version". The sketch grows by 54 bytes of flash.
 
 ### Changed
 

@@ -9,7 +9,7 @@ body:
 
         Fill in what applies and write `none` or `unknown` where it does not. The automatic checks run on no hardware, so what you run it on is part of the report.
 
-        The example `examples/M1Shield/SupportReport` prints several of the facts this form asks for: the library version, the compiler, the chip, free memory, the display, the SD card and whether the Model I is on. Run it on an M1Shield with the current pin map, revision 1.5 or a board checked as "Checking a Board" in `docs/Compatibility.md` shows, and paste its output into the Serial log field. It starts the shield and makes pins 4, 10 to 13, 38 and 49 outputs, which on a board wired for the map before 1.4.0 drives lines of the Model I bus. With direct wiring or an unchecked board, fill in the fields by hand.
+        The example `examples/M1Shield/SupportReport` prints several of the facts this form asks for: the library version, the compiler, the clock and the board, the chip, free memory, the display, the SD card and whether the Model I is on. Run it on an M1Shield with the current pin map, revision 1.5 or a board checked as "Checking a Board" in `docs/Compatibility.md` shows, and paste its output into the Serial log field. It starts the shield and makes pins 4, 10 to 13, 38 and 49 outputs, which on a board wired for the map before 1.4.0 drives lines of the Model I bus. With direct wiring or an unchecked board, fill in the fields by hand.
   - type: input
     id: library-version
     attributes:

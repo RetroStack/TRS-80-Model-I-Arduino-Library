@@ -122,11 +122,7 @@ void printReport()
     Serial.println(F("--- Support report ---"));
 
     Serial.print(F("Library version: "));
-    Serial.print(M1_VERSION_MAJOR);
-    Serial.print('.');
-    Serial.print(M1_VERSION_MINOR);
-    Serial.print('.');
-    Serial.println(M1_VERSION_REVISION);
+    Serial.println(F(M1_VERSION_STRING));
 
     // The version number the IDE or arduino-cli hands to the compiler, and
     // the version of avr-gcc
@@ -134,6 +130,20 @@ void printReport()
     Serial.println(ARDUINO);
     Serial.print(F("Compiler: avr-gcc "));
     Serial.println(F(__VERSION__));
+
+    // The clock and the board entry the sketch was built for. The bus timing
+    // counts on 16 MHz, and a core that lets the clock be chosen only warns
+    // about another one, a warning the IDE hides at its default setting
+    Serial.print(F("Clock: "));
+    Serial.print(F_CPU);
+    Serial.println(F(" Hz"));
+#if defined(ARDUINO_AVR_MEGA2560)
+    Serial.println(F("Board: Arduino Mega or Mega 2560"));
+#elif defined(ARDUINO_AVR_ADK)
+    Serial.println(F("Board: Arduino Mega ADK"));
+#else
+    Serial.println(F("Board: another board entry"));
+#endif
 
     // The signature row of the chip: 1E 98 01 is an ATmega2560
     Serial.print(F("MCU signature:"));

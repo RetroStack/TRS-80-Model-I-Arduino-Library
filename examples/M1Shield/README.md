@@ -12,11 +12,11 @@ Two sketches that exercise the hardware of the M1Shield itself with the `M1Shiel
 
 ## What It Does
 
-| Sketch                                                   | What it does                                                                                                                              |
-| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| [SimpleM1Shield](SimpleM1Shield/README.md)               | Reports every press, release and joystick direction on Serial and on the display, and shows a color on the LED for each input.            |
-| [ComprehensiveM1Shield](ComprehensiveM1Shield/README.md) | Counts inputs and the time between presses, cycles through three pages on the display and prints statistics and a status at intervals.    |
-| [SupportReport](SupportReport/README.md)                 | Prints the library version, compiler, chip signature, free memory, display, SD card, inputs and Model I state on Serial, again on SELECT. |
+| Sketch                                                   | What it does                                                                                                                                                  |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [SimpleM1Shield](SimpleM1Shield/README.md)               | Reports every press, release and joystick direction on Serial and on the display, and shows a color on the LED for each input.                                |
+| [ComprehensiveM1Shield](ComprehensiveM1Shield/README.md) | Counts inputs and the time between presses, cycles through three pages on the display and prints statistics and a status at intervals.                        |
+| [SupportReport](SupportReport/README.md)                 | Prints the library version, compiler, clock, board entry, chip signature, free memory, display, SD card, inputs and Model I state on Serial, again on SELECT. |
 
 All three sketches start with a block that lists the ten display providers of the library, with one of them active:
 

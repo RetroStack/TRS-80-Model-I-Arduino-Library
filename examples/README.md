@@ -19,7 +19,7 @@ The shield itself, without a screen class. Only SupportReport asks for the Model
 | --- | --- |
 | [SimpleM1Shield](M1Shield/SimpleM1Shield/README.md) | Reports every button and joystick input on Serial, sets the LED and draws on the display. |
 | [ComprehensiveM1Shield](M1Shield/ComprehensiveM1Shield/README.md) | Keeps input statistics, shows three display pages and prints diagnostics on Serial at intervals. |
-| [SupportReport](M1Shield/SupportReport/README.md) | Prints what a bug report asks for: versions, chip signature, free memory, display, SD card, inputs and Model I state. |
+| [SupportReport](M1Shield/SupportReport/README.md) | Prints what a bug report asks for: versions, clock and board entry, chip signature, free memory, display, SD card, inputs and Model I state. |
 
 ### [Model1](Model1/README.md)
 
