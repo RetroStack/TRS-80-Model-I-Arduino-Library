@@ -7,7 +7,7 @@ body:
     attributes:
       label: Library version
       description: 'The version you looked at. The `version=` line of `library.properties`, or the version the SupportReport example prints. Between releases `main` keeps the number of the last release: if you looked at `main`, add the commit or the date.'
-      placeholder: "2.4.1"
+      placeholder: "2.5.0"
     validations:
       required: true
   - type: textarea

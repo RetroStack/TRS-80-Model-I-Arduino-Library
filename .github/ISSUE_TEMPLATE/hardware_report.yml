@@ -14,7 +14,7 @@ body:
     attributes:
       label: Library version
       description: 'The version that was built. A verbose compile prints it as `Using library TRS-80 Model1 at version ... in folder: ...`, and the SupportReport example prints it at run time. Between releases `main` keeps the number of the last release: if you installed from `main`, add the commit, which `git rev-parse --short HEAD` prints in a clone and `unzip -z` prints for the downloaded ZIP, or else the date of the download.'
-      placeholder: "2.4.1"
+      placeholder: "2.5.0"
     validations:
       required: true
   - type: dropdown

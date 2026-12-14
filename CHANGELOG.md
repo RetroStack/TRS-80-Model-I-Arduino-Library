@@ -1,15 +1,26 @@
 # TRS-80 Model1 - Changelog
 
-## Unreleased
+## 2.5.0 - 13 December 2026 - Fifth Sweep: Heap and Bus Safety, Small Panels, Consistency
 
-What the fifth review of the whole library changed: the heap kept clear of
-the stack, the bus kept from a Model I in reset, the hints and texts of
-small panels, fixes across the screens, files and loggers, and the docs
-made to agree with the code. A bullet that ends with "Bench check owed."
-describes a change only a Model I, a panel, a stick or a card on the
-bench can confirm; extras/bench/README.md lists each one under Checks
-Owed by 2.5.0 Changes. The release commit gives this entry its version,
-date and title.
+A fifth review of the whole library, after the ones that produced 2.0.0,
+2.1.0, 2.2.0 and 2.4.0: the heap kept clear of the stack, the bus kept
+from a Model I in reset, the hints and texts of small panels, fixes
+across the screens, files and loggers, and the docs made to agree with
+the code. This entry lists every change a user can notice.
+
+Two changes are breaking (under Breaking): `activateTestSignal()` is
+refused while a Model I that is switched on holds its CPU in reset, and
+ROMDumper waits for the Model I as the other Model1 examples do, and
+refuses only then. docs/Migration.md has a section for them. A bullet
+that ends with "Bench check owed." describes a change only a Model I, a
+panel, a stick or a card on the bench can confirm; extras/bench/README.md
+lists each one under Checks Owed by 2.5.0 Changes, with its set-up and
+the reading to expect.
+
+The 41 example sketches take 1,232,296 bytes of flash and 32,016 of SRAM
+together, where they took 1,217,606 and 32,048. SimpleModel1 takes 5,934
+and 217, where it took 5,924 and 217. extras/sizes/README.md has the
+figures per sketch, measured with the library versions CI pins.
 
 ### Breaking
 
