@@ -16,8 +16,8 @@
 // Result values for confirmation dialogs
 enum ConfirmResult
 {
-    CONFIRM_LEFT, // Left button was pressed (typically "Cancel")
-    CONFIRM_RIGHT // Right or select button was pressed (typically "OK")
+    CONFIRM_LEFT, // The left choice, the safe one (typically "Cancel"): LEFT, MENU or the active stick to the left; also what a confirmation that cannot be shown returns
+    CONFIRM_RIGHT // The right choice (typically "OK"): RIGHT, SELECT, the push of the stick or the active stick to the right
 };
 
 // Index that MenuScreen and ButtonScreen ask their subclass for a screen with
@@ -214,8 +214,9 @@ protected:
     uint16_t _getProgressBarHeight() const;    // Get height of progress bar region
 
     // The band the notification and dialog overlays draw into. Normally the
-    // footer; on a small panel the footer has no height, so they borrow the
-    // bottom of the content area rather than not drawing at all.
+    // footer; where the footer has no height, on every small display unless a
+    // subclass gives it one as ButtonScreen does, they borrow the bottom of the
+    // content area rather than not drawing at all.
     uint16_t _getOverlayTop() const;     // Y coordinate of the overlay band
     uint16_t _getOverlayHeight() const;  // Height of the overlay band
     uint8_t _getOverlayTextSize() const; // Text size the overlay band can carry

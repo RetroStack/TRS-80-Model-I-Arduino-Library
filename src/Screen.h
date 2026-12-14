@@ -60,7 +60,7 @@ private:
     void _setTitle(const char *title, bool inFlash); // Set the title from a text in RAM or, with inFlash, in flash; without memory for the copy it stays as it was
 
 protected:
-    virtual void _drawScreen() = 0; // Pure virtual method for initial screen rendering
+    virtual void _drawScreen() = 0; // Pure virtual: draw the whole screen on the display being drawn; open() and refresh() call it once per enabled render target
 
     const char *_logName() const;                                              // Name of this screen in a log line: its title, or "Unknown" without one
     void _logAllocFailure(const __FlashStringHelper *format) const;            // Log an error for an allocation that failed, unless there is no logger: a format with a place for the name of the screen, %s

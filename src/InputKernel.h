@@ -32,7 +32,7 @@ enum JoystickDirection
 // they are the ones that are sent again while they are held.
 enum InputButton : uint8_t
 {
-    INPUT_BUTTON_JOYSTICK, // Push button of the stick; only polled while the joystick is active
+    INPUT_BUTTON_JOYSTICK, // Push button of the stick; a pass of inputPoll() polls it only while the joystick is active, inputButtonStep() whenever it is asked
     INPUT_BUTTON_MENU,     // Menu button
     INPUT_BUTTON_SELECT,   // Select button
     INPUT_BUTTON_LEFT,     // Left directional button

@@ -92,7 +92,7 @@ constexpr uint16_t UI_COLOR_BUTTON_DIVIDER = 0x4208;    // Line between two foot
 // Console, logger and file viewers
 constexpr uint16_t UI_COLOR_TEXT_BG = 0x0000;          // Background behind console and viewer text
 constexpr uint16_t UI_COLOR_TEXT_FG = 0xFFFF;          // Console and viewer text
-constexpr uint16_t UI_COLOR_STATUS_FG = 0x7BEF;        // Status line of the text viewer (gray)
+constexpr uint16_t UI_COLOR_STATUS_FG = 0x7BEF;        // Status line of the file viewers (gray)
 constexpr uint16_t UI_COLOR_ERROR_FG = 0xF800;         // Error text (red); the library draws nothing in it since 2.1.0, kept for sketches
 constexpr uint16_t UI_COLOR_HEX_ADDRESS_FG = 0xFFE0;   // Address column of the hex viewer (yellow)
 constexpr uint16_t UI_COLOR_HEX_BYTES_FG = 0x07FF;     // Byte columns of the hex viewer (cyan)

@@ -17,7 +17,7 @@ enum ConsolePagingMode
     PAGING_AUTO_CLEAR,   // Keep a full page until more text arrives, then clear it and continue without waiting
     PAGING_WAIT_TIMEOUT, // Wait for the timeout before clearing; RIGHT clears at once and LEFT holds the timeout
     PAGING_WAIT_BUTTON,  // Wait for any button press before clearing
-    PAGING_WAIT_BOTH     // Wait for timeout OR button press (whichever comes first); the default
+    PAGING_WAIT_BOTH     // Wait for the timeout or a button, whichever comes first; LEFT holds the timeout instead; the default
 };
 
 // Console screen for terminal-like text output: it writes line by line and turns a full page

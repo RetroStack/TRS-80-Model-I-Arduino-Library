@@ -205,7 +205,7 @@ static void testRegistry()
     CHECK(!full.addRenderTarget(nullptr), "rejects null");
 }
 
-// insertRenderTarget() at the front, as M1Shield::begin() uses it when it is called again
+// insertRenderTarget() at the front, as M1Shield::begin() uses it, also before targets that were registered ahead of it
 static void testOrderedInsert()
 {
     printf("Ordered insert keeps the layout authority at index 0\n");

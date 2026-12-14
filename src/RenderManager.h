@@ -12,9 +12,10 @@
 
 // Holds the registered render targets and drives them as a group.
 //
-// Registration order is significant: target 0 is the primary target, and is
-// what M1Shield's display accessors read dimensions, colors and the graphics
-// context from.
+// Registration order is significant: target 0 is the primary target. Outside
+// a render pass M1Shield's display accessors read dimensions, colors and the
+// graphics context from it; during a pass they read them from the target
+// being drawn.
 class RenderManager
 {
 public:
@@ -33,9 +34,10 @@ public:
     // Render target management
     bool addRenderTarget(RenderTarget *target); // Register a target behind the ones the manager has; false for nullptr, a target it has, or a full manager
 
-    // Insert at a specific index, shifting the rest along. M1Shield uses this
-    // to keep the display panel at index 0 -- the layout authority -- when it
-    // is replaced after other targets have already been registered.
+    // Insert at a specific index, shifting the rest along; an index past the
+    // end appends. M1Shield registers every panel through this: begin(provider)
+    // at index 0, the layout authority, in front of targets registered before
+    // it, and addDisplay() at the tail.
     bool insertRenderTarget(RenderTarget *target, uint8_t index);
     bool removeRenderTarget(RenderTarget *target);      // Unregister a target; false when it is not registered
     void clearRenderTargets();                          // Unregister all targets and end a render pass

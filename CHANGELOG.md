@@ -955,6 +955,23 @@ date and title.
   a Model I that crashes when the bus is taken, no longer asks for
   "proper signal timing", which a sketch cannot set, and leads to
   Troubleshooting, which the See Also of every bus page lists as well.
+- **Screen comments:** header comments and the index said less than the
+  code does. The `ConfirmResult` values named the buttons of old: MENU
+  answers left since 2.2.0, the stick both sides since 2.4.0, and
+  `CONFIRM_LEFT` is also what a dialog that cannot be shown returns.
+  `_drawScreen()` drew the first picture only, though every `refresh()`
+  draws through it, once per render target; any button ended a page in
+  `PAGING_WAIT_BOTH`, though LEFT holds its timeout; `UI_COLOR_STATUS_FG`
+  was the text viewer's alone; `M1Shield` inserted a panel only when it
+  replaced one, though `begin(provider)` and `addDisplay()` register
+  every panel that way; the overlay band took the content area on any
+  small display, though a `ButtonScreen` keeps a footer there;
+  `PIN_TFT_RST` offered -1, which the shield's fixed reset pin does not
+  take; and the push of the stick was polled only with the joystick
+  active, which holds for `M1Shield.loop()` alone. The index's note on
+  `ButtonScreen` gave a wrong reason for `setButtonItems()`, and its
+  `_getHeaderText()` line left out the room of the list position and
+  the 80 bytes.
 
 ## 2.4.1 - 12 December 2026 - Open Items of the Fourth Sweep
 

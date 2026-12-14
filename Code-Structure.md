@@ -297,7 +297,7 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 
 ## Screen (Screen.h)
 
-- `virtual void _drawScreen() = 0` // Protected: pure virtual: initial screen rendering
+- `virtual void _drawScreen() = 0` // Protected: pure virtual: draw the whole screen on the display being drawn; open() and refresh() call it once per enabled render target
 - `Screen()` // Default constructor (inactive state)
 - `virtual ~Screen()` // Virtual destructor for proper cleanup
 - `bool isSmallDisplay() const` // Check if display is small (either dimension <= 128px)
@@ -377,7 +377,7 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `virtual uint16_t _getFooterHeight() const` // Get height of footer region (virtual for ButtonScreen override)
 - `uint16_t _getProgressBarTop() const` // Get Y coordinate of progress bar region
 - `uint16_t _getProgressBarHeight() const` // Get height of progress bar region
-- `uint16_t _getOverlayTop() const` // Get Y coordinate of the band notifications and dialogs draw into (the footer; the bottom of the content area on small displays)
+- `uint16_t _getOverlayTop() const` // Get Y coordinate of the band notifications and dialogs draw into (the footer; the bottom of the content area where the footer has no height, on every small display unless a subclass gives it one as ButtonScreen does)
 - `uint16_t _getOverlayHeight() const` // Get height of the overlay band
 - `uint8_t _getOverlayTextSize() const` // Get the text size the overlay band can carry
 
@@ -411,7 +411,7 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `void _fillContentArea(uint16_t rawColor)` // Fill the primary content area of the display being drawn with a raw RGB565 color, converted for it; draws nothing else and pushes nothing
 - `static uint16_t _visibleTextColor(uint16_t color, uint16_t background)` // The raw RGB565 color to draw text of a color in on a background, on the display being drawn: on a 1-bit panel, where the two come out alike, black or white, whichever reads; else the color itself
 - `void _drawHeader()` // Draw the header region with the title, at the largest text size at which it fits, and, for a list that does not fit one page, the position in it
-- `virtual const char* _getHeaderText(char* buffer, uint8_t size) const` // Text the header shows: the title, unless a subclass builds another in the buffer, which has room for the characters the header holds at text size 1 and a terminator
+- `virtual const char* _getHeaderText(char* buffer, uint8_t size) const` // Text the header shows: the title, unless a subclass builds another in the buffer, which has room for the characters the header holds at text size 1 beside the list position, where it shows one, and a terminator, 80 bytes at most
 - `virtual void _drawFooter()` // Draw the footer region with button labels (virtual for customization)
 - `void _drawFooterHints(UIHintSet hints)` // Draw the footer region: the button labels where the sketch set or cleared them, else these control hints, compact on a display narrower than UI_HINT_FULL_WIDTH
 - `void _syncFooterHints(UIHintSet hints)` // Draw the footer again unless these are the hints it was last drawn for
@@ -435,7 +435,7 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 
 **Enums:**
 
-- `enum ConfirmResult` // Confirmation dialog result: CONFIRM_LEFT, CONFIRM_RIGHT
+- `enum ConfirmResult` // Confirmation dialog result: CONFIRM_LEFT, the safe answer and the one of a dialog that cannot be shown, CONFIRM_RIGHT
 - `enum ItemAction : uint8_t` // Protected: what an input asks of a list of items: ITEM_ACTION_NONE, ITEM_ACTION_ACTIVATE, ITEM_ACTION_BACK, ITEM_ACTION_PREVIOUS, ITEM_ACTION_NEXT
 
 **Constants:**
@@ -497,7 +497,7 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `Screen* actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY)` // Handle user input for horizontal navigation (left/right/select/back)
 - `void refreshButtons()` // Refresh the horizontal button display
 
-**Note**: Uses ContentScreen's `setButtonItems()` methods for button content since footer buttons aren't visible when horizontal button display is active.
+**Note**: The buttons are the button items of ContentScreen, set with `setButtonItems()`, `setButtonItemsF()` and `clearButtonItems()` and read back with `_getButtonItemCount()` and `_getButtonItem()`; `restoreFooterHints()` empties the bar, as a ButtonScreen has no hints.
 
 ## ConsoleScreen (ConsoleScreen.h)
 

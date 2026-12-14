@@ -52,7 +52,7 @@ constexpr uint8_t PIN_JOYSTICK_Y = A13;
 // Display pin definitions
 constexpr int8_t PIN_TFT_CS = 9;   // Chip Select
 constexpr int8_t PIN_TFT_DC = 8;   // Data/Command
-constexpr int8_t PIN_TFT_RST = 38; // Reset pin (-1 if not used)
+constexpr int8_t PIN_TFT_RST = 38; // Reset pin of the primary panel, fixed by the shield (J4)
 
 // Cassette interface pins
 constexpr uint8_t PIN_CR1 = 43;       // Cassette Remote 1 (configurable input/output)
