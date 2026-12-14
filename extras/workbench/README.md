@@ -38,6 +38,8 @@ Patchbay builds a card from its folder when the bench is switched on, and writes
 
 A file in a card folder is on the card, a `.DS_Store` that the Finder leaves there too.
 
+The files of `cards/files/` are also the card for the viewer and browser sketches on real hardware: copy the files the repository keeps there, with their folders, to the root folder of a FAT16 or FAT32 card. On a Mac, run `dot_clean -m` on the card before you eject it, as [SD Card Problems](../../docs/Troubleshooting.md#sd-card-problems) shows.
+
 ## Known Limitations
 
 - Under Patchbay 1.0.0, a bench whose sketch sets a logger on `Model1` shows the warnings of `Model1.begin()` that `Serial1`, `Serial2` and `Serial3` are started, such as `Model1: begin(): Serial1 is started, and its pins 18 and 19 carry IN* and RD*; call Serial1.end()`. They are false: the simulator, simavr, sets TXEN on every USART at reset, while a real ATmega2560 resets UCSRnB to 0. A board shows no such warning.

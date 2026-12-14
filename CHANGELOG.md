@@ -484,6 +484,21 @@ date and title.
   it reads them about every 10 ms, and still prints only a change.
   `ComprehensiveM1Shield` takes 38 bytes more flash, `SimpleM1Shield` the
   same.
+- **File examples:** the READMEs of the file sketches said that their
+  screens show their hints in the footer, which the 128x64 and 160x128
+  panels they offer do not have, and `ComprehensiveTextFileViewer` and
+  `ComprehensiveFileBrowser` printed no controls on Serial, so on a small
+  panel they were nowhere. Both print them at the start now, and the
+  READMEs say where a small display shows hints. The
+  `ComprehensiveTextFileViewer` README no longer lists the joystick press,
+  which the sketch does not activate, for `[S] Auto`, and the
+  `ComprehensiveFileBrowser` README says that an empty folder shows
+  "Folder is empty", not "No matching files". The six READMEs, the
+  examples overview and the workbench page point to
+  `extras/workbench/cards/files/` as the card the viewer and browser
+  sketches expect, and `ComprehensiveFileBrowser` names it on Serial.
+  `ComprehensiveTextFileViewer` takes 208 bytes more flash,
+  `ComprehensiveFileBrowser` 370 more.
 
 ### Added
 

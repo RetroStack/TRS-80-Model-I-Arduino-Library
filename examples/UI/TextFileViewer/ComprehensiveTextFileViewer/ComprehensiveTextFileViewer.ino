@@ -75,7 +75,13 @@ void setup()
     if (!M1Shield.setScreen(new (std::nothrow) FileViewerMenu()))
     {
         Serial.println(F("Not enough memory for the screen."));
+        return;
     }
+
+    // The controls, also for a small display, which has no footer for them
+    Serial.println(F("File menu: [^v] Move  [S] Open (LEFT and RIGHT open as well)"));
+    Serial.println(F("Viewer:    [^v] Page  [<>] Scroll  [S] Auto  [M] Back"));
+    Serial.println(F("           [^v] Retry in place of [^v] Page while the file has no page"));
 }
 
 void loop()

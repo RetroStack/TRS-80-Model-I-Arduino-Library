@@ -40,6 +40,7 @@ The call that activates the joystick is commented out in the sketch. The menu sh
 - Arduino Mega 2560 with the M1Shield and one of the supported displays
 - Your display selected at the top of `ComprehensiveBinaryFileViewer.ino`
 - An SD card (FAT16 or FAT32) with files named `FIRMWARE.BIN` and `LEVEL2.ROM` in its root folder; any content will do
+- The card this sketch expects is in the repository: copy the files it keeps in [`extras/workbench/cards/files/`](../../../../extras/workbench/README.md#the-cards), with their folders, to the root folder of the card. On a Mac, run `dot_clean -m` on the card before you eject it, as [SD Card Problems](../../../../docs/Troubleshooting.md#sd-card-problems) shows.
 - Serial Monitor at 115200 baud for the reports
 
 ## The Code

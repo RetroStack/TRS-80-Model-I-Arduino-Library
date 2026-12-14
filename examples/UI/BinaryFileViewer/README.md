@@ -24,7 +24,7 @@ Two sketches for the `BinaryFileViewer` class: one viewer on one file, and a men
 
 ## Controls
 
-These are the controls of every `BinaryFileViewer`. The footer shows the hints for those that do something at that moment.
+These are the controls of every `BinaryFileViewer`. The footer shows the hints for those that do something at that moment. A small display, 128x64 or 160x128, has no footer: there the hints show only under a message, such as an error or an empty file.
 
 | Hint | Input | Action |
 | --- | --- | --- |

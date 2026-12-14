@@ -23,8 +23,8 @@ The menu "FileBrowser Examples" shows the kind of each browser at the right end 
 | Docs folder | Confined | `/docs`, confined, with the text extensions `txt`, `md` and `doc` |
 | Text only | Filtered | The root folder, titled "Text only", through the subclass `TextOnlyBrowser`: it lists the folders and only the `.txt` and `.log` files |
 
-- Every browser has the menu as its back screen, so its footer also shows `[M] Back`.
-- The text extensions decide the viewer only. "Docs folder" lists every file of `/docs`; a file whose extension is not in the list opens as a hex dump. What a browser lists is narrowed by a subclass, as in "Text only", which shows "No matching files" in a folder that has neither a folder nor such a file.
+- Every browser has the menu as its back screen, so MENU leads back to it, and the footer, where the display has one, also shows `[M] Back`.
+- The text extensions decide the viewer only. "Docs folder" lists every file of `/docs`; a file whose extension is not in the list opens as a hex dump. What a browser lists is narrowed by a subclass, as in "Text only": a folder that has files but no folder, and none of those files is such a file, shows "No matching files" there, and a folder with nothing listed in it "Folder is empty".
 - MENU in the viewer of a file that "Text only" opened leads back to a `TextOnlyBrowser`, which still leaves the other files out: the factory set with `_setBrowserFactory()` creates the browser that the viewer goes back to.
 - The items and values are short, so that a row of text size 2 holds both on a display 320 pixels wide.
 - A folder that the card does not have shows "Cannot open folder" with `[S] Retry`.
@@ -33,7 +33,7 @@ Folder and file names follow the 8.3 form the SD library works with: at most eig
 
 ## Controls
 
-The sketch does not activate the joystick. Menu, browsers and viewers show their hints in the footer.
+The sketch does not activate the joystick. Menu, browsers and viewers show their hints in the footer. A small display, such as the 128x64 and 160x128 panels the sketch offers, has no footer: there a browser or a viewer shows hints only under a message, such as an error or an empty top folder, and the sketch prints the controls on Serial at the start.
 
 | Screen | Hint | Input | Action |
 | --- | --- | --- | --- |
@@ -51,6 +51,7 @@ The sketch does not activate the joystick. Menu, browsers and viewers show their
 - Arduino Mega 2560 with the M1Shield and one of the supported displays
 - Your display selected at the top of `ComprehensiveFileBrowser.ino`
 - An SD card (FAT16 or FAT32) with a folder `LOGS` that holds a few `.log` files, a folder `DATA` that holds `config.txt` and a folder `DOCS` with a few text files. A few files with other extensions in the root folder show the difference the fourth and the sixth item make.
+- The card this sketch expects is in the repository: copy the files it keeps in [`extras/workbench/cards/files/`](../../../../extras/workbench/README.md#the-cards), with their folders, to the root folder of the card. On a Mac, run `dot_clean -m` on the card before you eject it, as [SD Card Problems](../../../../docs/Troubleshooting.md#sd-card-problems) shows.
 
 ## The Code
 

@@ -86,11 +86,18 @@ void setup()
     Serial.println(F("5. Docs folder - Confined to /docs; txt, md and doc open as text"));
     Serial.println(F("6. Text only - A subclass that lists folders and .txt/.log files"));
     Serial.println();
+    // The controls, also for a small display, which has no footer for them
+    Serial.println(F("Menu:    [^v] Move  [S] Select (LEFT and RIGHT select as well)"));
+    Serial.println(F("Browser: [^v] Move  [S] Open (LEFT and RIGHT open as well)  [M] Back"));
+    Serial.println(F("         [S] Retry after a card or folder error or a lack of memory, and in an empty top folder"));
+    Serial.println(F("Viewer:  [M] Back to the browser"));
+    Serial.println();
     Serial.println(F("Setup Required:"));
     Serial.println(F("- Create /logs directory with some .log files"));
     Serial.println(F("- Create /data directory with config.txt file"));
     Serial.println(F("- Create /docs directory with .txt/.md files"));
     Serial.println(F("- Add various file types to test extension handling"));
+    Serial.println(F("- Or copy the files of extras/workbench/cards/files to the card"));
 }
 
 void loop()

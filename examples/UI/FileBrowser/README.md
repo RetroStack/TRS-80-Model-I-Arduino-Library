@@ -29,7 +29,7 @@ The SD library knows 8.3 names only: up to eight characters, a dot and up to thr
 
 ## Controls
 
-These are the controls of every `FileBrowser`. The footer shows the hints for those that do something at that moment.
+These are the controls of every `FileBrowser`. The footer shows the hints for those that do something at that moment. A small display, 128x64 or 160x128, has no footer: there the hints show only under a message, such as an error or an empty top folder.
 
 | Hint | Input | Action |
 | --- | --- | --- |
