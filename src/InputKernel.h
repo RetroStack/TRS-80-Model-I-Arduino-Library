@@ -48,7 +48,7 @@ struct InputState
 {
     uint16_t holdUntil[INPUT_BUTTON_COUNT];                      // Per button, the time up to which it counts as pressed whatever it reads
     uint16_t repeatSent[INPUT_BUTTON_COUNT - INPUT_BUTTON_LEFT]; // Per direction button, LEFT first, when it was last sent
-    uint16_t directionSent;                                      // When the direction the stick is held in was last sent
+    uint16_t directionSent;                                      // When the direction the stick is held in was entered or last sent
     uint16_t centeredAt;                                         // When the stick last left a direction
     uint8_t pressed;                                             // Bit per InputButton that counts as pressed
     uint8_t repeatArmed;                                         // Bit per InputButton that is sent again while it stays down

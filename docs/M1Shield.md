@@ -467,18 +467,18 @@ InputEvents inputPoll(InputState &state, uint8_t buttonsDown, bool joystickActiv
 
 `InputState` is what the kernel remembers between two passes, 32 bytes. An `InputState` of all zeros is a shield that nobody touches.
 
-| Field of `InputState` | Meaning                                                                        |
-| --------------------- | ------------------------------------------------------------------------------ |
-| `holdUntil`           | Per button, the time up to which it counts as pressed whatever it reads        |
-| `repeatSent`          | Per direction button, Left first, when it was last sent                        |
-| `directionSent`       | When the direction the stick is held in was last sent                          |
-| `centeredAt`          | When the stick last left a direction                                           |
-| `pressed`             | Bit per button that counts as pressed                                          |
-| `repeatArmed`         | Bit per button that is sent again while it stays down                          |
-| `repeatRunning`       | Bit per button among those that has been sent again before                     |
-| `direction`           | The `JoystickDirection` the stick is held in                                   |
-| `repeat`              | How far the repeat of that direction has come: sent once, repeating or dropped |
-| `reboundFrom`         | The direction the stick last left, for 50 ms after that; `CENTER` otherwise    |
+| Field of `InputState` | Meaning                                                                                                                                                       |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `holdUntil`           | Per button, the time up to which it counts as pressed whatever it reads                                                                                       |
+| `repeatSent`          | Per direction button, Left first, when it was last sent                                                                                                       |
+| `directionSent`       | When the direction the stick is held in was entered or last sent                                                                                              |
+| `centeredAt`          | When the stick last left a direction                                                                                                                          |
+| `pressed`             | Bit per button that counts as pressed                                                                                                                         |
+| `repeatArmed`         | Bit per button that is sent again while it stays down                                                                                                         |
+| `repeatRunning`       | Bit per button among those that has been sent again before                                                                                                    |
+| `direction`           | The `JoystickDirection` the stick is held in                                                                                                                  |
+| `repeat`              | How far the repeat of that direction has come: sent once, repeating, dropped, or followed without being sent (straight up or down in a step with `sidesOnly`) |
+| `reboundFrom`         | The direction the stick last left, for 50 ms after that; `CENTER` otherwise                                                                                   |
 
 `InputEvents` is what one pass amounts to.
 

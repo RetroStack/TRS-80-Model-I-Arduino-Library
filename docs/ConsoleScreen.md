@@ -148,9 +148,9 @@ All of them apply to what is printed afterwards; nothing that is on the screen c
 - `setTextColor(foreground, background)` gives the text a background of its own as well, behind every character. It stays until `setTextColor(foreground)` is called. A background of the same color as the text is not drawn, on any panel: the GFX library draws no background behind text of its own color, so after `setTextColor(c, c)` the text lies on the console background.
 - `setBackgroundColor()` sets the color the console is cleared with; `setConsoleBackground()` is the same call under its older name. It shows from the next `cls()` or page turn on; text without a background of its own is drawn on it at once.
 - A 1-bit panel such as the SSD1306 lights a pixel for a color or leaves it dark, so two colors can come out alike there. Text whose background comes out as its color is drawn without it, as the GFX library draws text on a background of its own color, and lies on the console background. Where that comes out the same as well, which with a console background such as `0x4208` is the case for white text, the console draws the text in black or white, whichever reads on it. Every other combination, and every color panel, keeps the colors as they are set.
-- `setTextSize()` sets the text size, 1 or more; 0 counts as 1. A small display always shows size 1, whatever is set.
+- `setTextSize()` sets the text size, 1 or more; 0 counts as 1. A console whose primary display is small shows size 1, whatever is set; on several displays every display draws the size of the primary's layout, see [Notes](#notes).
 - `setTabSize()` sets the distance of the tab stops in characters, 1 or more; 0 counts as 1.
-- The getters return what was set: `getTextColor()` and `getBackgroundColor()` the raw RGB565 values, `getTextSize()` the size that was asked for, also on a small display that draws size 1, and `getTabSize()` the distance of the tab stops. `getTextBackgroundColor()` is the color text is drawn on: the background given to `setTextColor(foreground, background)`, or the console background after `setTextColor(foreground)`. `hasTextBackgroundColor()` tells the two apart, so that colors read before a passage can be set again afterwards with the matching form of `setTextColor()`.
+- The getters return what was set: `getTextColor()` and `getBackgroundColor()` the raw RGB565 values, `getTextSize()` the size that was asked for, also where a small primary display draws size 1, and `getTabSize()` the distance of the tab stops. `getTextBackgroundColor()` is the color text is drawn on: the background given to `setTextColor(foreground, background)`, or the console background after `setTextColor(foreground)`. `hasTextBackgroundColor()` tells the two apart, so that colors read before a passage can be set again afterwards with the matching form of `setTextColor()`.
 
 ```cpp
 void printResult(ConsoleScreen &console, bool passed) {
@@ -376,8 +376,8 @@ void _restoreOverlayContent(uint16_t top, uint16_t height) override;
 - **Blocking**: In a paging mode that waits, `write()` holds its caller while a full page waits. `PAGING_AUTO_CLEAR` never does.
 - **Memory**: A `ConsoleScreen` object takes 103 bytes, as the compiler counts them, on the heap like every screen. Printing allocates nothing.
 - **Speed**: Every `write()` call draws on every enabled display and pushes each one. A TFT shows what is drawn anyway; an OLED transfers its whole framebuffer on each push. A page that text turns, in `PAGING_AUTO_CLEAR` or after a wait, is cleared without a push and pushed once with that text, so no empty page is pushed before the text.
-- **Several displays**: Lines and pages are laid out for the primary display, so that every display breaks them at the same characters. A display with a smaller content area shows the part of the page that fits it.
-- **Small displays**: Text is always size 1. Without a footer, the prompt and the notifications take the bottom of the content area.
+- **Several displays**: Lines, pages and the text size are laid out for the primary display, so that every display breaks them at the same characters. A display with a smaller content area shows the part of the page that fits it.
+- **Small displays**: A console whose primary display is small draws size 1 on every display; a small display beside a larger primary draws the size of the primary. Without a footer, the prompt and the notifications take the bottom of the content area.
 
 ## Example
 

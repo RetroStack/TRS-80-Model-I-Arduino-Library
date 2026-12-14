@@ -30,7 +30,7 @@ private:
     uint16_t _charWidth;   // Width of each character (pixels)
     bool _turnInWrite;     // True while write() turns a page: cls() clears it without a push, and the text after it is pushed with it (near the top of the object, where AVR reaches it in one instruction)
     uint8_t _textSize;     // Text size asked for (1, 2, 3, etc.)
-    uint8_t _drawTextSize; // Text size drawn with: the one asked for, or 1 on a small display
+    uint8_t _drawTextSize; // Text size drawn with: the one asked for, or 1 where the primary display is small
 
     // Color settings
     uint16_t _textColor;      // Current text foreground color
@@ -140,7 +140,7 @@ public:
     void setTextColor(uint16_t foreground, uint16_t background); // Set text color and a background color of its own for subsequent output
     void setBackgroundColor(uint16_t color);                     // Set console background color
     void setConsoleBackground(uint16_t color);                   // Same as setBackgroundColor()
-    void setTextSize(uint8_t size);                              // Set text size for subsequent output (a small display always shows size 1)
+    void setTextSize(uint8_t size);                              // Set text size for subsequent output (size 1 where the primary display is small)
     void setTabSize(uint8_t size);                               // Set tab size in characters
     uint16_t getTextColor() const;                               // Get the text color set for output
     uint16_t getTextBackgroundColor() const;                     // Get the color text is drawn on: the background given to setTextColor(foreground, background), else the console background

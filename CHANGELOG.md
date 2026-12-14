@@ -972,6 +972,15 @@ date and title.
   `ButtonScreen` gave a wrong reason for `setButtonItems()`, and its
   `_getHeaderText()` line left out the room of the list position and
   the 80 bytes.
+- **Screens:** `docs/M1Shield.md` listed three states of the repeat of the
+  stick, where 2.4.1 added a fourth, followed. The console pages said that
+  a small display always shows size 1, and `LoggerScreen`'s that it shows
+  no timestamps and one letter of the level; the primary display decides
+  all of these for every display, as it lays out the lines and pages, and
+  the pages and `ConsoleScreen.h` now say so. The `PromptScreen` sample of
+  `docs/ContentScreen.md`, a wait of a screen's own, ends a notification
+  that shows first and drops what is held as its wait begins and ends, as
+  `alert()` does, and the `_pollButtons()` entry says why.
 
 ## 2.4.1 - 12 December 2026 - Open Items of the Fourth Sweep
 

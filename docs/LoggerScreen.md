@@ -190,8 +190,8 @@ bool isTimestampEnabled() const;
 void resetTimestamp();
 ```
 
-- Without a call to `setTimestampEnabled()` the size of the display decides: timestamps are shown, except on a [small display](#small-displays), where they would leave the message 8 of the 21 columns of a 128 x 64 display, or 13 of the 26 of a 160 x 128 one. A call settles it either way, on every display.
-- `isTimestampEnabled()` returns what a line drawn now would get. Before `M1Shield` has a display, that is the answer for a small one.
+- Without a call to `setTimestampEnabled()` the size of the primary display decides, for every display: timestamps are shown, except where the primary display is [small](#small-displays), where they would leave the message 8 of the 21 columns of a 128 x 64 display, or 13 of the 26 of a 160 x 128 one. A call settles it either way, on every display.
+- `isTimestampEnabled()` returns what a line logged now would get, which the primary display decides. Before `M1Shield` has a display, that is the answer for a small one.
 - `resetTimestamp()` makes the time count from now. Lines that are in the buffer keep the time they were logged at.
 
 The setting applies when a line is drawn, not when it is logged: lines from the buffer are shown with or without their time as it is set when they are replayed. On a screen that is open already, [`replayLogBuffer()`](#log-buffer) draws them again with the new setting.
@@ -207,7 +207,7 @@ With color coding, which is on by default, the time is gray and the rest of a li
 
 ### Text Size
 
-The text size is set with [`ConsoleScreen::setTextSize()`](ConsoleScreen.md#colors-and-text), which `LoggerScreen` inherits; a small display always shows size 1. The rows of a wrapped line are laid out for the size that is set when the line is drawn.
+The text size is set with [`ConsoleScreen::setTextSize()`](ConsoleScreen.md#colors-and-text), which `LoggerScreen` inherits; a console whose primary display is small shows size 1 on every display. The rows of a wrapped line are laid out for the size that is set when the line is drawn.
 
 ### Paging
 
@@ -292,7 +292,7 @@ Without timestamps a line starts with the level:
 
 ### Small Displays
 
-On a small display, one with a side of 128 pixels or less, the level is cut to its first letter, and timestamps are off unless the sketch switches them on. At text size 1, which a small display always shows, a 128 x 64 display has 21 columns and a 160 x 128 one 26:
+On a small primary display, one with a side of 128 pixels or less, the level is cut to its first letter, and timestamps are off unless the sketch switches them on. The primary display decides this for every display: a small display beside a larger primary shows the lines as the primary lays them out, with its timestamps, level names and text size, and as much of each row as fits it. At text size 1, which a small primary display always gives, a 128 x 64 display has 21 columns and a 160 x 128 one 26:
 
 ```
 [I] System ready

@@ -687,15 +687,22 @@ Protected. Notifications and dialogs draw into the overlay band, and a derived c
 - `_restoreOverlayBand()` puts back what the overlay band covered, on every enabled display, and pushes each one: the footer, or on a display without one the rows of the content area, which are cleared and then drawn by `_restoreOverlayContent()`. A notification that is showing keeps the band and is drawn again in it. It does nothing while the screen is not active.
 - `_expireNotification()` ends a notification whose time is up and puts back what it covered, with `_restoreOverlayBand()`. It looks at most every 200 ms. `loop()` calls it; a screen that waits in a loop of its own calls it there, so that a notification ends on time while it waits. `ConsoleScreen` does so while `print()` waits for a page to be turned.
 - `_restoreOverlayContent()` draws again what a band covered of the primary content area. `ContentScreen` calls it inside a render pass after it has cleared those rows, `height` of them from `top` down, across the display. The default draws the primary content, or the error state in its place; the secondary content and the borders follow by themselves. Override it in a screen that cannot draw its content a second time. `ConsoleScreen` does: it keeps no copy of its text, so it only fills the rows it is given.
-- `_pollButtons()` polls the buttons named by their `ActionTaken` bits once each and returns the bits of those that were pressed; `BUTTON_ANY` names all seven. A press counts once however long the button is held. A press that is polled here is taken: `M1Shield.loop()` does not send it to `actionTaken()` as well.
+- `_pollButtons()` polls the buttons named by their `ActionTaken` bits once each and returns the bits of those that were pressed; `BUTTON_ANY` names all seven. A press counts once however long the button is held. A press that is polled here is taken: `M1Shield.loop()` does not send it to `actionTaken()` as well. A wait of a screen's own calls `M1Shield.dropHeldInput()` as it begins and as it ends, as `alert()`, `confirm()` and the console page do, so that a button held through it is not repeated to `actionTaken()` afterwards, see [Input Timing](M1Shield.md#input-timing); one that draws over the band ends a notification that shows first, with `dismissNotification()`.
 - `_pollStickSide()` polls the joystick once, as `M1Shield.wasJoystickMoved()` does, and says on which side of the center a direction it has newly entered lies: `JOYSTICK_LEFT` for `LEFT`, `UP_LEFT` and `DOWN_LEFT`, `JOYSTICK_RIGHT` for the three on the right, and 0 for straight up or down, for none, and always while the joystick is not active. A direction with a side is taken, as a polled press is: nothing more comes until the stick has been at the center, and a direction `M1Shield.loop()` has sent already gives none while the stick stays in it. Straight up or down is not taken, so that a push that leans from it into the diagonal beside it gives that side at the lean; `M1Shield.loop()` and `wasJoystickMoved()` take such a direction as taken, so nothing of it reaches the screen afterwards. `confirm()` and the paging prompt of `ConsoleScreen` read the stick through it.
 
 ```cpp
-class PromptScreen : public ContentScreen {
+class PromptScreen : public ContentScreen
+{
 private:
-    // Shows a band of its own and waits for Select
-    void _waitForSelect() {
-        M1Shield.renderAll([this] {
+    // Shows a band of its own and waits for Select, as alert() does: a
+    // notification that shows is ended first, and a button or a direction
+    // held as the wait begins or ends is not repeated to the screen afterwards
+    void _waitForSelect()
+    {
+        dismissNotification();
+
+        M1Shield.renderAll([this]
+        {
             const uint8_t size = _getOverlayTextSize();
             const uint16_t top = _getOverlayTop();
             const uint16_t height = _getOverlayHeight();
@@ -706,23 +713,29 @@ private:
             M1Shield.display();
         });
 
-        while (_pollButtons(BUTTON_SELECT) == 0) {
+        M1Shield.dropHeldInput();
+        while (_pollButtons(BUTTON_SELECT) == 0)
+        {
             delay(10);
         }
+        M1Shield.dropHeldInput();
 
         _restoreOverlayBand();
     }
 
 protected:
-    void _drawContent() override {
+    void _drawContent() override
+    {
         clearContentArea();
     }
 
 public:
     PromptScreen() : ContentScreen() {}
 
-    Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override {
-        if (action & BUTTON_DOWN) {
+    Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override
+    {
+        if (action & BUTTON_DOWN)
+        {
             _waitForSelect();
         }
         return _handleBackAction(action);

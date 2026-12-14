@@ -534,7 +534,7 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `uint16_t getTextBackgroundColor() const` // Get the color text is drawn on: the background given to setTextColor(foreground, background), else the console background (raw RGB565)
 - `bool hasTextBackgroundColor() const` // Check if text has a background color of its own, set with setTextColor(foreground, background)
 - `uint16_t getBackgroundColor() const` // Get the console background color (raw RGB565)
-- `uint8_t getTextSize() const` // Get the text size asked for (a small display always shows size 1)
+- `uint8_t getTextSize() const` // Get the text size asked for (size 1 is drawn where the primary display is small)
 - `uint8_t getTabSize() const` // Get the tab size in characters
 - `void setPagingMode(ConsolePagingMode mode)` // Set console paging behavior mode
 - `void setPagingTimeout(uint16_t timeoutMs)` // Set paging timeout duration
