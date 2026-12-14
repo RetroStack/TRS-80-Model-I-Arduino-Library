@@ -9,7 +9,8 @@ Usage: python3 extras/tools/sig-check.py [<tree>]                         every 
 <tree> is a working tree of the library, taken when the first argument is a folder; without one, the
 repository that holds this script. A page is looked up in <tree>/docs and its class's header is
 <tree>/src/<Page>.h; without pages, every page of docs/ whose name has such a header is checked.
-Every report is one line that starts with file:line.
+Every report is one line that starts with file:line. The last line ends with "findings:" and the number
+of reports. A call with another option prints this text and exits 2.
 
 What counts as a quoted signature
   - Every statement of a `cpp` block of declarations. A `cpp` block is a block of declarations when all
@@ -31,7 +32,8 @@ When a quoted signature matches
   compared: `explicit`, `static`, `constexpr`, the return type, the parameter names, the defaults and
   `const`. An enum or a struct is quoted whole, with every enumerator or member the header has.
   Besides the class's header, the declarations of the headers in PAGE_HEADERS (or given behind the page's
-  name) are accepted, for a page that also quotes the helpers of its class.
+  name) are accepted, for a page that also quotes the helpers of its class; a header of PAGE_HEADERS
+  that no quoted signature of the page needs is reported, so that the list does not outgrow its use.
 
 Which names a page has to mention
   Every name the class's header makes public or protected: the methods, constants, typedefs, enums with
@@ -59,12 +61,6 @@ PAGE_HEADERS = {
     'RenderManager.md': ['M1Shield.h'],
     'M1Shield.md': ['InputKernel.h'],
     'ContentScreen.md': ['UITheme.h', 'UIHints.h', 'utils.h'],
-    'ConsoleScreen.md': ['utils.h'],
-    'MenuScreen.md': ['utils.h', 'UIHints.h'],
-    'ButtonScreen.md': ['utils.h', 'UIHints.h'],
-    'FileBrowser.md': ['utils.h', 'UIHints.h'],
-    'TextFileViewer.md': ['utils.h', 'UIHints.h'],
-    'BinaryFileViewer.md': ['utils.h', 'UIHints.h'],
 }
 
 # Names of its header a page does not have to mention: (page, name) -> the reason
@@ -207,7 +203,7 @@ class Header:
         self.names = []         # (name, line), public and protected ones in the order of the header
         with open(path, encoding='utf-8') as f:
             self.text = strip_comments(f.read())
-        self._scope(self.text, 0, True, 'public', None)
+        self._scope(self.text, 0, True, 'public')
 
     def _line(self, offset):
         return self.text.count('\n', 0, offset) + 1
@@ -225,7 +221,7 @@ class Header:
             if visible and (name, line) not in self.names:
                 self.names.append((name, line))
 
-    def _scope(self, text, base, visible, access, class_name):
+    def _scope(self, text, base, visible, access):
         for kind, head, body, head_at, body_at in statements(text):
             # Access labels stand in front of the statement that follows them
             while True:
@@ -258,9 +254,9 @@ class Header:
                             if shown:
                                 self.names.append((enumerator.group(1), line))
                 elif keyword in ('struct', 'class', 'union'):
-                    self._scope(body, base + body_at, shown, 'private' if keyword == 'class' else 'public', name)
+                    self._scope(body, base + body_at, shown, 'private' if keyword == 'class' else 'public')
                 else:
-                    self._scope(body, base + body_at, shown, 'public', class_name)
+                    self._scope(body, base + body_at, shown, 'public')
 
 
 def quoted(page_path):
@@ -342,12 +338,13 @@ def check(tree, spec, listing):
 
     signatures, skipped, text = quoted(page_path)
     problems = 0
+    used = set()
 
     for line, statement, where in signatures:
         core, flags = canonical(statement)
         found = None
         for header in headers:
-            for header_flags, header_line, header_text in header.declarations.get(core, []):
+            for header_flags, header_line, _ in header.declarations.get(core, []):
                 if flags - {'= delete', '= default'} <= header_flags:
                     found = (header, header_line)
                     break
@@ -355,6 +352,7 @@ def check(tree, spec, listing):
                 break
         flat = ' '.join(statement.split())
         if found:
+            used.add(os.path.basename(found[0].path))
             if listing:
                 print('%s:%d: ok (%s, src/%s:%d): %s' % (shown, line, where, os.path.basename(found[0].path), found[1], flat))
             continue
@@ -388,6 +386,9 @@ def check(tree, spec, listing):
         if allowed_page == page and (name not in seen or re.search(r'(?<![A-Za-z0-9_])' + re.escape(name) + r'(?![A-Za-z0-9_])', text)):
             print('%s:1: allowed but not needed, take it off the list: %s' % (shown, name))
             missing += 1
+    unused = [h for h in PAGE_HEADERS.get(page, []) if h != stem + '.h' and h not in used]
+    for h in unused:
+        print('%s:1: PAGE_HEADERS lists src/%s, which no signature of the page needs; take it off the list' % (shown, h))
 
     if listing:
         for line, reason in skipped:
@@ -396,22 +397,24 @@ def check(tree, spec, listing):
     blocks = sum(1 for s in signatures if s[2] == 'block')
     print('%-22s %3d signatures quoted (%d in blocks, %d in headings), %d mismatched; %d cpp samples skipped; %d names of %s.h, %d not mentioned'
           % (page, len(signatures), blocks, len(signatures) - blocks, problems, len(skipped), len(seen), stem, missing))
-    return problems + missing
+    return problems + missing + len(unused)
 
 
-if __name__ == '__main__':
-    args = sys.argv[1:]
-    listing = False
-    if args and args[0] == '--list':
-        listing = True
+def main(args):
+    listing = args[:1] == ['--list']
+    if listing:
         args = args[1:]
-    if args and args[0].startswith('-'):
-        print(__doc__)
-        sys.exit(2)
     tree = args.pop(0) if args and os.path.isdir(args[0]) else REPOSITORY
+    if any(a.startswith('-') for a in args):
+        print(__doc__)
+        return 2
     if not args:
         args = sorted(name for name in os.listdir(os.path.join(tree, 'docs'))
                       if name.endswith('.md') and os.path.exists(os.path.join(tree, 'src', name[:-3] + '.h')))
     total = sum(check(tree, spec, listing) for spec in args)
-    print('reported: %d' % total)
-    sys.exit(1 if total else 0)
+    print('%d pages; findings: %d' % (len(args), total))
+    return 1 if total else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))

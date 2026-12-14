@@ -21,7 +21,7 @@ A page is also checked for: one H1, a "Table of Contents" that lists every H2 in
 "See Also" as the last H2, and non-ASCII characters. ALLOWED lists the problems a page has on purpose,
 each with its reason: they are printed as allowed and do not count, and an entry that is no longer
 found is reported. An entry is keyed by the page's path from the tree, the folder that holds the docs
-folder. The last line, "problems:", counts every problem that is not allowed.
+folder. The last line ends with "findings:" and the number of problems that are not allowed.
 
 --links checks the links of the pages that neither the docs check nor readme-check.py reads: every
 .md file at the root of the tree but CHANGELOG.md, which is history, every .md file under .github/,
@@ -30,8 +30,10 @@ url: values), every README.md under extras/, without the hidden folders below th
 a Patchbay window leaves beside a bench, and the READMEs of the hardware, Shield/README.md and
 Case/README.md. The links follow the rule above; no shape rule applies. GitHub shows the pull request
 template and the issue forms outside the tree, where a relative link leads nowhere, so a relative
-link there is reported as well. Pages given after the tree are paths from the tree. The last line,
-"broken:", counts the broken links.
+link there is reported as well. Pages given after the tree are paths from the tree. The last line
+ends with "findings:" and the number of broken links.
+
+A page that does not exist is a finding. A call with another option prints this text and exits 2.
 """
 import os
 import re
@@ -182,6 +184,10 @@ def check(docs, pages):
     broken = 0
     for page in pages:
         path = os.path.join(docs, page)
+        if not os.path.isfile(path):
+            print('%-28s no such page' % page)
+            broken += 1
+            continue
         key = os.path.relpath(path, os.path.dirname(os.path.abspath(docs))).replace(os.sep, '/')
         hs = headings(path)
         problems = []
@@ -191,7 +197,7 @@ def check(docs, pages):
         in_toc = False
         toc_start, toc_end = 0, 0
         has_toc = any(level <= 2 and text == 'Table of Contents' for level, text, _, _ in hs)
-        for level, text, anchor, number in hs:
+        for level, text, _, number in hs:
             if level <= 2:
                 if in_toc:
                     toc_end = number
@@ -238,7 +244,7 @@ def check(docs, pages):
         for p in problems:
             print('    ' + p)
         broken += len(problems)
-    print('problems: %d' % broken)
+    print('%d pages; findings: %d' % (len(pages), broken))
     return broken
 
 
@@ -259,10 +265,15 @@ def link_pages(tree):
 
 
 def check_links(tree, pages):
-    broken = 0
+    broken, total = 0, 0
     for page in pages:
         path = os.path.join(tree, page)
+        if not os.path.isfile(path):
+            print('%-44s no such page' % page)
+            broken += 1
+            continue
         found = links(path)
+        total += len(found)
         outside = bool(OUTSIDE_TREE.match(page.replace(os.sep, '/')))
         problems = ['line %d: [%s](%s): %s' % (number, text, target, PROBLEM_TEXT[kind])
                     for kind, number, text, target in link_problems(path, tree, found, outside)]
@@ -270,25 +281,31 @@ def check_links(tree, pages):
         for p in problems:
             print('    ' + p)
         broken += len(problems)
-    print('broken: %d' % broken)
+    print('%d pages, %d links; findings: %d' % (len(pages), total, broken))
     return broken
 
 
-if __name__ == '__main__':
-    args = sys.argv[1:]
-    if args and args[0] == '--toc' and len(args) >= 2:
+def main(args):
+    if args[:1] == ['--toc'] and len(args) >= 2 and os.path.isfile(args[1]) and set(args[2:]) <= {'--h3'}:
         toc(args[1], '--h3' in args)
-    elif args and args[0] == '--links':
-        args.pop(0)
+        return 0
+    if args[:1] == ['--links']:
+        args = args[1:]
         tree = args.pop(0) if args and os.path.isdir(args[0]) else REPOSITORY
-        sys.exit(1 if check_links(tree, args or link_pages(tree)) else 0)
-    elif args and args[0].startswith('-'):
+        if any(a.startswith('-') for a in args):
+            print(__doc__)
+            return 2
+        return 1 if check_links(tree, args or link_pages(tree)) else 0
+    docs = os.path.join(REPOSITORY, 'docs')
+    if args and os.path.isdir(args[0]):
+        folder = args.pop(0)
+        docs = os.path.join(folder, 'docs') if os.path.isdir(os.path.join(folder, 'docs')) else folder
+    if any(a.startswith('-') for a in args):
         print(__doc__)
-        sys.exit(2)
-    else:
-        docs = os.path.join(REPOSITORY, 'docs')
-        if args and os.path.isdir(args[0]):
-            folder = args.pop(0)
-            docs = os.path.join(folder, 'docs') if os.path.isdir(os.path.join(folder, 'docs')) else folder
-        pages = args or sorted(name for name in os.listdir(docs) if name.endswith('.md'))
-        sys.exit(1 if check(docs, pages) else 0)
+        return 2
+    pages = args or sorted(name for name in os.listdir(docs) if name.endswith('.md'))
+    return 1 if check(docs, pages) else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))

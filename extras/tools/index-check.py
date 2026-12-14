@@ -6,7 +6,8 @@ Usage: python3 extras/tools/index-check.py [<tree>]           both reports; exit
        python3 extras/tools/index-check.py --dump [<tree>]    print what was taken from the headers, one declaration per line, and stop
 
 <tree> is a working tree of the library; without one, the repository that holds this script is checked.
-Every finding is one line that starts with file:line.
+Every finding is one line that starts with file:line. The last line ends with "findings:" and their
+number. A call with another option or a second argument prints this text and exits 2.
 
 What is taken from a header
   Every src/*.h is read as text; nothing is included or compiled, so a header whose driver is not
@@ -382,7 +383,7 @@ class Header:
         self.code = '\n'.join(lines)
 
         local = {name: (params, body) for name, params, body, _, _ in macros if name in undefined}
-        for name, params, body, first, last in macros:
+        for name, params, _, first, last in macros:
             if name in undefined:
                 continue
             text = name if params is None else '%s(%s)' % (name, ', '.join(params))
@@ -448,11 +449,11 @@ class Header:
             if not head.strip():
                 continue
             if kind == 'type':
-                self._type(head, body, at, head_end, base + body_at, base + end, effective(), scope)
+                self._type(head, body, at, head_end, base + body_at, effective(), scope)
             else:
                 self._statement(head, at, head_end, base + end, effective(), scope, scope_kind)
 
-    def _type(self, head, body, at, head_end, body_at, end, access, scope):
+    def _type(self, head, body, at, head_end, body_at, access, scope):
         bare = TEMPLATE.sub(' ', ATTRIBUTE.sub('', head), count=1).strip()
         m = re.search(r'\b(enum|struct|class|union|namespace)\b(\s+class\b|\s+struct\b)?\s*(' + IDENT + r')?', bare)
         keyword, name = m.group(1), m.group(3)
@@ -750,11 +751,11 @@ def dump(headers):
 def main(args):
     order = '--order' in args
     dumping = '--dump' in args
-    args = [a for a in args if not a.startswith('--')]
-    if len(args) > 1:
+    args = [a for a in args if a not in ('--order', '--dump')]
+    tree = args.pop(0) if args and os.path.isdir(args[0]) else REPOSITORY
+    if args:
         print(__doc__)
         return 2
-    tree = args[0] if args else REPOSITORY
     headers = read_headers(tree)
     if dumping:
         dump(headers)

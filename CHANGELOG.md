@@ -517,6 +517,20 @@ date and title.
   `link_problems()` in `doc-check.py`, which `readme-check.py` loads, so
   every page follows one link rule. No page of the library has such a
   link.
+- **Checkers:** the scripts of `extras/tools/` share one command line.
+  `index-check.py` ran its full check on an option it did not know, such
+  as `--help` or a mistyped `--dump`, and `readme-check.py` stopped with a
+  Python traceback on one; both print their usage and exit 2 now, as the
+  others do, and `doc-check.py`, `readme-check.py` and `sig-check.py`
+  report a page or README that does not exist as a finding.
+  `index-add.py` has its usage as its help, and an anchor that matches no
+  line or several stops it with exit 2 before it writes, where a bare
+  `assert` stood that `python -O` skips. `deps-check.py` stopped with a
+  traceback on an empty entry of `depends=`, such as a comma too many; it
+  reports it. The last line of every checker ends with `findings:` and
+  the number, where five words stood. `sig-check.py` no longer lets six
+  pages quote `utils.h` and `UIHints.h`, which none of them does, and
+  reports a header of its list that no page needs.
 
 ### Added
 

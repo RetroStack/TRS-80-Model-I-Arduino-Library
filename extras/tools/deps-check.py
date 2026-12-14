@@ -6,6 +6,8 @@ Usage: python3 extras/tools/deps-check.py [<tree>]                          the 
 
 <tree> is a working tree of the library, taken when the first argument is a folder; without one, the
 repository that holds this script. Every finding is one line; the exit status is 1 when there is one.
+The last line ends with "findings:" and their number. A call with another argument prints this text and
+exits 2.
 
 The list LIBRARIES of .github/workflows/build.yml holds the pins and the order of installation; it is
 compared with:
@@ -84,7 +86,10 @@ def main(args):
     text = open(os.path.join(tree, 'library.properties'), encoding='utf-8').read()
     depends = {}
     m = re.search(r'^depends=(.*)$', text, re.M)
-    for entry in (m.group(1).split(',') if m else []):
+    for entry in (m.group(1).split(',') if m and m.group(1).strip() else []):
+        if not entry.strip():
+            findings.append('library.properties: depends= has an empty entry, such as a comma too many')
+            continue
         e = re.match(r'^\s*(.+?)\s*(?:\(>=\s*([^)\s]+)\s*\))?\s*$', entry)
         depends[e.group(1)] = e.group(2)
         if e.group(1) not in pinned:
