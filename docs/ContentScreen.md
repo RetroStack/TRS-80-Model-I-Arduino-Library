@@ -427,7 +427,7 @@ public:
 
 ## Footer
 
-The footer is 20 pixels high and shows text of size 1 in white on black. A small display has no footer: labels and hints are kept, but not shown there, except the hints of an [error state](#error-state), which stand under its message. "Without a footer" means a footer height of 0: that is every small display, unless a class overrides [`_getFooterHeight()`](#layout-getters).
+The footer is 20 pixels high and shows text of size 1 in white on black. A small display has no footer: labels and hints are kept, but not shown there, except the hints of an [error state](#error-state), which stand under its message, and those a [FileBrowser](FileBrowser.md) shows under an empty top folder and a [BinaryFileViewer](BinaryFileViewer.md#footer-hints) under the note of an empty file. "Without a footer" means a footer height of 0: that is every small display, unless a class overrides [`_getFooterHeight()`](#layout-getters).
 
 What the footer shows is decided by the first of these that applies:
 
@@ -1021,7 +1021,7 @@ Protected. `MenuScreen` and `ButtonScreen` keep their selection with these, and 
 - **Memory**: A `ContentScreen` object by itself takes 46 bytes, as the compiler counts them. The title, each label, the text of a notification and the copy of an error message are on the heap, each with its length plus one byte; the labels take two bytes more each for their list. `alertF()` and `confirmF()` copy their texts to the heap for the time of the call. Drawing takes nothing from the heap: `drawTextF()`, an error message from flash and the flash forms of the menu and the buttons are read where they lie.
 - **Stack**: Drawing the header takes a buffer of 80 bytes on the stack for the text a subclass may build, and drawing the footer one of 40 for the hints. Both are read from the code, not measured.
 - **Several displays**: Every method that draws from outside a render pass draws on every enabled display. The layout is worked out for each display, so a 128x64 OLED beside a 320x240 panel shows the same screen with a lower header, and without a footer, which every small display lacks except under a `ButtonScreen`.
-- **Small displays**: Without a footer there are no labels and no hints, but for the hints under the message of an error state, and notifications and dialogs cover the bottom of the content.
+- **Small displays**: Without a footer there are no labels and no hints, but for the hints under the message of an error state, and under an empty top folder of a `FileBrowser` and the empty-file note of a `BinaryFileViewer`, and notifications and dialogs cover the bottom of the content.
 
 ## Example
 

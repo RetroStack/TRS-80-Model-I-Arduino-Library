@@ -17,7 +17,7 @@ Two sketches for the `MenuScreen` class: a small menu, and one that uses everyth
 
 `MenuScreen` is a `ContentScreen` that shows a list of items, one row each, and moves a selection through it. A class derived from it sets the items and answers one question: which screen follows when item `index` is activated. It may also give an item a value that is shown at the right end of its row, and disable items.
 
-A menu with more items than a page holds shows the position of the selection in the header as `n/N`. The footer shows the hints for the controls that do something at that moment; a small display (128 pixels or less in either dimension) has no footer.
+A menu with more items than a page holds shows the position of the selection in the header as `n/N`. The footer shows the hints for the controls that do something at that moment; a small display (128 pixels or less in either dimension) has no footer and shows hints only under an error message.
 
 ## Controls
 

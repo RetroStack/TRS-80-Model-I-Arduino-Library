@@ -1096,6 +1096,11 @@ date and title.
   the comment of `FileBrowser::_settleRoot()` says that a folder that
   could not be copied leaves the root empty, and `RELEASING.md` and
   `CONTRIBUTING.md` name the `### Docs` section of an entry.
+- **Hints on small displays:** `docs/ContentScreen.md` said that a
+  display without a footer shows hints only under an error message; an
+  empty top folder of a `FileBrowser` and the empty-file note of a
+  `BinaryFileViewer` show theirs as well, and the page says so. The
+  README of the menu examples says where a small display shows hints.
 
 ## 2.4.1 - 12 December 2026 - Open Items of the Fourth Sweep
 
