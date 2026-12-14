@@ -1,4 +1,4 @@
-# An Arduino Workbench bench: the board, the shield, the breadboards, the parts and how they
+# A Patchbay bench: the board, the shield, the breadboards, the parts and how they
 # are wired. Positions are in mils, thousandths of an inch; paths are relative to this file.
 #
 # Rewritten whole each time the bench is saved, so comments and ordering added by hand are lost.

@@ -29,12 +29,12 @@ The Model I needs its ROMs. Set Model I ROMs in Patchbay's Settings, on its Fold
 
 ## The Cards
 
-Patchbay builds a card from its folder when the bench is switched on, and writes the card back into the folder when the bench closes: the files that changed, never deleting one.
+Patchbay builds a card from its folder when the bench is switched on. Patchbay 1.0.0 writes the card back into the folder when the bench closes: the files that changed, never deleting one. A Patchbay later than 1.0.0 holds what a sketch writes on a card whose folder lies outside the bench's folder, as every card folder here does: the card's tab says what is held, and Allow Write-Back writes it into the folder, at once and until the bench closes. A file deleted on the card's tab is deleted from the folder as well; `git checkout -- extras/workbench/cards/files` brings back what the repository keeps.
 
 | Folder | Used by | What it holds |
 | --- | --- | --- |
 | `cards/files/` | every sketch but SDCardLogger and ROMDumper | `README.TXT`, `FIRMWARE.BIN`, `CONFIG.TXT` and the other files the viewer and browser sketches open, in the folders `DATA`, `DOCS` and `LOGS`. No sketch writes to it. |
-| `cards/written/` | SDCardLogger and ROMDumper | Only `README.TXT` at first. SDCardLogger adds to `DEMO.LOG`, ROMDumper writes `ROMS.BIN`, `ROMA.BIN` to `ROMD.BIN` and `VIDEO.BIN`. Git keeps only `README.TXT`; delete the other files to start from an empty card again. |
+| `cards/written/` | SDCardLogger and ROMDumper | Only `README.TXT` at first. SDCardLogger adds to `DEMO.LOG`, ROMDumper writes `ROMS.BIN`, `ROMA.BIN` to `ROMD.BIN` and `VIDEO.BIN`; after 1.0.0, once Allow Write-Back is pressed. Git keeps only `README.TXT`; delete the other files to start from an empty card again. |
 
 A file in a card folder is on the card, a `.DS_Store` that the Finder leaves there too.
 
@@ -48,4 +48,5 @@ The files of `cards/files/` are also the card for the viewer and browser sketche
 
 - `.build/` beside a bench, where the window builds its sketch. Git ignores it, and the checkers in `extras/tools/` do not look into it.
 - `<Sketch>.eeprom` beside a bench, the Mega's EEPROM, read when the bench is switched on and written when it stops. Git ignores it; delete it to start from an erased EEPROM.
-- Saving a bench in Patchbay writes the whole file again. The benches here are kept in the form it writes, so saving one unchanged changes nothing.
+- Saving a bench in Patchbay writes the whole file again, starting with the banner `# A Patchbay bench: ...` that the benches here carry. Whether it writes the rest of a bench exactly as it stands here was not checked: look at the diff of a bench you saved without meaning to change it.
+- Patchbay 1.0.0 keeps the name of a `.wbench` when it saves one, and names a new bench `<name>.patchbay`, as Save As does. The bench of a new example is `<Sketch>.wbench`, which `extras/tools/readme-check.py` asks for: rename the file Patchbay saved, or copy the bench of a sibling sketch and change its `name` and, for a sketch that writes to its card, the card's `folder` to `cards/written`.

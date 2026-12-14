@@ -176,7 +176,7 @@ Each of these has one home. Use it instead of writing the value or the text agai
 ### Example Structure
 
 - Each example should have `.ino`, `.h`, `.cpp`, and `README.md` files. A sketch that defines no class ships its `.ino` and `README.md` only: no empty `.h` or `.cpp` is added for it.
-- Each example folder also holds `<Sketch>.wbench`, its Patchbay bench, in the form Patchbay saves (see `extras/workbench/README.md`).
+- Each example folder also holds `<Sketch>.wbench`, its Patchbay bench, with the banner Patchbay 1.0.0 writes; Patchbay names a new bench `.patchbay`, so a new example's bench is renamed or copied from a sibling's (see `extras/workbench/README.md`).
 - README files should include usage examples and learning objectives
 - Documentation should be moved from `.ino` files to README files for accessibility
 - Examples for the UI which use a displayProvider should already provide commented-out headers and variables as shown in the simple screen example

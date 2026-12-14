@@ -890,6 +890,16 @@ date and title.
   number of the last release between releases and asks a report from
   `main` for its commit, or the date of the download. The hardware report
   carries the label `hardware report`.
+- **Benches:** the 41 benches start with the banner Patchbay 1.0.0
+  writes, `# A Patchbay bench: ...`, in place of the one of Arduino
+  Workbench, so a save no longer rewrites their first line.
+  `extras/workbench/README.md` says what Patchbay does with the cards:
+  1.0.0 writes the changed files back when the bench closes, a later
+  Patchbay holds what a sketch writes until Allow Write-Back on the card's
+  tab, and a delete on that tab reaches the folder. It says how a new
+  example gets its `.wbench` now that Patchbay names a new bench
+  `.patchbay`, and no longer promises that a bench saved unchanged stays
+  the same, which was not checked beyond the banner.
 
 ## 2.4.1 - 12 December 2026 - Open Items of the Fourth Sweep
 
