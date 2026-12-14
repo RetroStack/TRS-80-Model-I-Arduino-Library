@@ -123,7 +123,7 @@ The library is not in the index of the Arduino Library Manager. Only `0.92-alpha
    - **Adafruit GFX Library** and **Adafruit BusIO**, which a sketch with `M1Shield.h`, a screen or a display provider compiles, and **SD**, which a sketch that uses the SD card compiles. A sketch that only talks to the Model I compiles none of them, but they are dependencies of the library: install them once.
    - The driver of your display. **Adafruit ST7735 and ST7789 Library** has the ST7789, ST7735 and ST7796 drivers, and every example with a display uses it. The other panels need **Adafruit ILI9341**, **Adafruit HX8357 Library**, **Adafruit SSD1306** or **Adafruit SH110X**.
 4. **Select the board** Arduino Mega or Mega 2560. The library supports no other board.
-5. **Connect** the Arduino Mega 2560 to the Model I while both are switched off, with the M1Shield or by direct wiring. See [Connection Options](#connection-options). The shield has to have the pin map of this library: revision 1.5, or a board checked as [Checking a Board](docs/Compatibility.md#checking-a-board) shows, before you press any of its buttons.
+5. **Connect** the Arduino Mega 2560 to the Model I while both are switched off, with the M1Shield or by direct wiring. See [Connection Options](#connection-options). With the shield, the red side of its ribbon cable goes to the "1" marked on each board ([The Shield's Cable](docs/PinMapping.md#the-shields-cable)). The shield has to have the pin map of this library: revision 1.5, or a board checked as [Checking a Board](docs/Compatibility.md#checking-a-board) shows, before you press any of its buttons.
 6. **Try an example**: `examples/M1Shield/SimpleM1Shield` or `examples/Model1/Model1/SimpleModel1`. The Arduino IDE lists the library, and its examples, as **TRS-80 Model1**. With verbose output of the compiler switched on, the line `Using library TRS-80 Model1 at version ... in folder: ...` names the copy that was built; when it is not the new one, see [The Sketch Builds Another Copy of the Library](docs/Troubleshooting.md#the-sketch-builds-another-copy-of-the-library).
 
 [Compatibility](docs/Compatibility.md) has the versions the library is built with and says which shield goes with which version. [Troubleshooting](docs/Troubleshooting.md) says what to check when something does not work.
@@ -145,6 +145,8 @@ Most examples come as a Simple and a Comprehensive sketch for progressive learni
 
 **M1Shield (Recommended):** A clean connection with built-in display and controls. Its design files are in [Shield/](Shield/), and a case to print for it in [Case/](Case/)  
 **Direct Wiring:** Connect via jumper wires using our [pin mapping guide](docs/PinMapping.md)
+
+**The shield's cable:** a 40-pin ribbon cable whose connector goes onto J1 only one way. Its edge connector on the Model I has no key: put the red side of the ribbon at the "1" marked on the board of the Model I ([The Shield's Cable](docs/PinMapping.md#the-shields-cable))
 
 **WARNING:** **See [TEST Signal Fix](docs/TESTMod.md)** for hardware reliability improvement
 

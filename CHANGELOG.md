@@ -1035,6 +1035,14 @@ date and title.
   MegaCore build the library, so the README, Compatibility and the example
   READMEs now say that it supports no other board rather than that it
   builds for none. Bench check owed.
+- **The cable:** no page said which cable joins J1 to the Model I or
+  which way round it goes. `docs/PinMapping.md` now describes it: a
+  40-pin ribbon cable of about 50 cm at most, keyed at J1, with a bare
+  edge connector without a key at the Model I, the end to check; the
+  red side of the ribbon goes to the "1" marked on each board, and pin 1
+  of the Model I is taken from that marking, not by counting contacts.
+  The README, `docs/README.md` and the Model I section of Troubleshooting
+  point to it.
 
 ## 2.4.1 - 12 December 2026 - Open Items of the Fourth Sweep
 

@@ -26,7 +26,7 @@ This library is ideal for:
 - **Arduino Mega 2560** (required for sufficient GPIO pins)
 - **TRS-80 Model I**; the revisions differ at edge pin 39, see [Compatibility](Compatibility.md#model-i)
 - **Connection method**:
-  - **Recommended**: TRS-80 Model I Arduino Shield (M1Shield), which routes every line and spares wiring errors; it adds no electrical protection (see [Safety & Best Practices](#safety--best-practices))
+  - **Recommended**: TRS-80 Model I Arduino Shield (M1Shield), which routes every line and spares wiring errors; it adds no electrical protection (see [Safety & Best Practices](#safety--best-practices)). Its ribbon cable has no key at the Model I end: the red side goes to the "1" marked on each board ([The Shield's Cable](PinMapping.md#the-shields-cable))
   - **Advanced**: Direct wiring using our comprehensive pin mapping guide
 
 ## Getting Started

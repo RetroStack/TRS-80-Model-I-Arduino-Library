@@ -18,6 +18,7 @@ This document provides the complete pin mapping between the TRS-80 Model I 40-pi
   - [Pins Shared with Mega Peripherals](#pins-shared-with-mega-peripherals)
   - [Power and Ground](#power-and-ground)
 - [Connection Diagram](#connection-diagram)
+  - [The Shield's Cable](#the-shields-cable)
 - [Verification Procedure](#verification-procedure)
   - [Read-Only Test Sketch](#1-read-only-test-sketch)
   - [Continuity Testing](#2-continuity-testing)
@@ -320,7 +321,17 @@ TRS-80 Model I Expansion Edge Connector (40 contacts, 20 on each side)
 
 - The connector has 40 contacts, 20 on each side of the board edge. Pins 1 and 2 are opposite each other, as are 3 and 4, and so on
 - In RetroStack's board files the odd-numbered contacts are on the solder side (bottom) and the even-numbered contacts on the component side (top)
-- This page does not tell you which end of the connector is pin 1. Take that from the markings on your board or from the Model I's technical manual, then confirm it with a continuity tester: pins 8, 29 and 37 must all be connected to the Model I's ground
+- Pin 1 is where the board of the Model I has its "1" marked. That board numbers its edge pins unusually, so take pin 1 from the marking, not from counting the contacts, then confirm it with a continuity tester: pins 8, 29 and 37 must all be connected to the Model I's ground
+
+### The Shield's Cable
+
+The shield reaches the Model I through a 40-pin ribbon cable, about 50 cm long at most, with a connector for J1 on one end and an edge connector for the Model I on the other.
+
+- **The J1 end is keyed.** Its connector goes onto J1 only one way round.
+- **The Model I end has no key.** It is a bare edge connector and can be put on the wrong way round: it is the end to check.
+- **Pin 1 on both ends.** The red side of the ribbon goes to the "1" marked on each board, the shield and the Model I. Go by that marking and the red side, not by counting the contacts, as the board of the Model I numbers its edge pins unusually.
+
+Plug the cable in and take it off only while both machines are off ([Power Order](#power-order)).
 
 ## Verification Procedure
 
