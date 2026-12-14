@@ -685,7 +685,7 @@ static void testNullTextsOnScreens()
     logger->info(noFormat, 0);
     logger->err(noFormat, 0);
     CHECK(logger->getLogBufferCount() == kept, "a logger screen logs nothing for a null format");
-    ILogger *adapter = logger->asLogger();
+    ILogger *adapter = keptAdapter(logger->asLogger());
     adapter->warn(noFormat, 0);
     CHECK(logger->getLogBufferCount() == kept, "nor does the logger it hands out");
 
@@ -989,7 +989,7 @@ static void testLoggerAdapterReuse()
 
     LoggerScreen *first = new LoggerScreen("One");
     M1Shield.setScreen(first);
-    ILogger *log = first->asLogger();
+    ILogger *log = keptAdapter(first->asLogger());
     log->setMinimumLevel(ILogger::LOGGER_LEVEL_WARN);
     M1Shield.setScreen(new BlankScreen());
     takeCalls();
@@ -1032,7 +1032,7 @@ static void testLoggerAdapterReuse()
 
     LoggerScreen *keeper = new LoggerScreen("Own");
     keeper->setLogger(refusals);
-    ILogger *own = keeper->asLogger();
+    ILogger *own = keptAdapter(keeper->asLogger());
     CHECK(own != nullptr && own != log && !keeper->attachLogger(log) && keeper->asLogger() == own, "a screen with an adapter of its own refuses another, and keeps its own");
     checkText(refusals.lines, "3 LoggerScreen[Own]: attachLogger(): this screen has its own adapter; call it before asLogger()\n",
               "with one error that says why");
@@ -1062,7 +1062,7 @@ static void testAdapterFormatsKeptLines()
 
     LoggerScreen *screen = new LoggerScreen("Open");
     screen->setTimestampEnabled(false);
-    ILogger *adapter = screen->asLogger();
+    ILogger *adapter = keptAdapter(screen->asLogger());
     M1Shield.setScreen(screen);
     takeCalls();
     adapter->info("A %d", 1);
@@ -1076,7 +1076,7 @@ static void testAdapterFormatsKeptLines()
     CHECK(screen->getLogBufferCount() == 2, "and each is kept once in the buffer");
 
     LoggerScreen *closed = new LoggerScreen("Closed");
-    ILogger *closedAdapter = closed->asLogger();
+    ILogger *closedAdapter = keptAdapter(closed->asLogger());
     closed->setLogBufferSize(4);
     unsigned before = flashFormatCount();
     closedAdapter->info("C %d", 3);

@@ -991,7 +991,7 @@ static void testLoggerReplayLogged()
 
     // Push 0 is that of the frame open() draws, push 1 the first of the replay
     LoggingTarget mirror;
-    mirror.logger = logger->asLogger();
+    mirror.logger = keptAdapter(logger->asLogger());
     mirror.logsAt = 1;
     M1Shield.getRenderManager().addRenderTarget(&mirror);
     takeCalls();

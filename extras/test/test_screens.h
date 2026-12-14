@@ -220,6 +220,18 @@ public:
     }
 };
 
+// An adapter that LoggerScreen::asLogger() handed out, kept for the whole run
+// as a sketch keeps its pointer. LoggerScreen never deletes an adapter, so one
+// whose pointer a test dropped would be a leak to LeakSanitizer. The list is
+// never destroyed, as events() is not: a destructor at exit would drop the
+// pointers before the leak check runs.
+inline ILogger *keptAdapter(ILogger *adapter)
+{
+    static std::vector<ILogger *> &kept = *new std::vector<ILogger *>;
+    kept.push_back(adapter);
+    return adapter;
+}
+
 // The buttons and directions of an input by name, "MENU" or "LEFT+SELECT"
 inline std::string actionName(uint16_t action)
 {
