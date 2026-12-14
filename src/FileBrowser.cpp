@@ -501,7 +501,7 @@ bool FileBrowser::open()
     _isReasonRetryable = false;
     _clearErrorState();
 
-    // Call parent implementation first
+    // The parent draws the first frame, with the loading state set above
     if (!MenuScreen::open())
     {
         return false;

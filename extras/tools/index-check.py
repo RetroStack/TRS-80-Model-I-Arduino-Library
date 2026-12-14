@@ -22,10 +22,10 @@ What is taken from a header
 Report A, keywords.txt
   missing      a public name that has no entry
   undeclared   an entry whose name no header declares in public (it says so when the name is private)
-  class        an entry with the wrong class: types (classes, structs, enums, typedefs) and the global
+  token        an entry with the wrong token: types (classes, structs, enums, typedefs) and the global
                instances are KEYWORD1, methods, functions and macros with parameters are KEYWORD2,
                constants, enumerators and macros without parameters are LITERAL1
-  form         a line that is not name<TAB>CLASS, with one tab and nothing behind the class
+  form         a line that is not name<TAB>TOKEN, with one tab and nothing behind the token
   duplicate    a name that has a second entry
   Constructors, destructors and data members have no entry of their own.
 
@@ -83,7 +83,7 @@ ATTRIBUTE = re.compile(r'__attribute__\s*\(\((?:[^()]|\((?:[^()]|\([^()]*\))*\))
 TEMPLATE = re.compile(r'\s*template\s*<(?:[^<>]|<[^<>]*>)*>\s*')
 DIVIDER = re.compile(r'^[\s=\-*#~]{4,}|[=\-*#~]{4,}\s*$')
 
-# kind of a declaration -> class of its keywords.txt entry
+# kind of a declaration -> token of its keywords.txt entry
 KEYWORD_OF = {
     'class': 'KEYWORD1', 'struct': 'KEYWORD1', 'union': 'KEYWORD1', 'enum': 'KEYWORD1',
     'typedef': 'KEYWORD1', 'instance': 'KEYWORD1',
@@ -571,7 +571,7 @@ def report_keywords(tree, headers, findings):
         parts = line.split()
         name, keyword = parts[0], parts[-1]
         if not strict:
-            findings.append(('form', name, '%s:%d: not name<TAB>CLASS: %r' % (shown, number, line)))
+            findings.append(('form', name, '%s:%d: not name<TAB>TOKEN: %r' % (shown, number, line)))
         if name in seen:
             findings.append(('duplicate', name, '%s:%d: %s has an entry at line %d already' % (shown, number, name, seen[name])))
             continue
@@ -584,7 +584,7 @@ def report_keywords(tree, headers, findings):
                 findings.append(('undeclared', name, '%s:%d: no header declares %s' % (shown, number, name)))
         elif keyword not in expected[name]:
             d = where[name]
-            findings.append(('class', name, '%s:%d: %s is %s, a %s is %s (src/%s:%d)'
+            findings.append(('token', name, '%s:%d: %s is %s, a %s is %s (src/%s:%d)'
                              % (shown, number, name, keyword, d.kind, ' or '.join(sorted(expected[name])), d.header, d.line)))
     for name in sorted(expected, key=lambda n: (where[n].header, where[n].line)):
         if name not in seen:
@@ -762,7 +762,7 @@ def main(args):
         return 0
 
     reports = (
-        ('A', 'keywords.txt', ('missing', 'undeclared', 'class', 'form', 'duplicate')),
+        ('A', 'keywords.txt', ('missing', 'undeclared', 'token', 'form', 'duplicate')),
         ('B', 'Code-Structure.md', ('unlisted', 'signature', 'name', 'private', 'access') + (('order',) if order else ())),
     )
     total = 0

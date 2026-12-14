@@ -9,8 +9,8 @@ name is not taken for one, and neither a body nor the initializers of a construc
 declaration needs a comment, behind it or on the lines above it. Its Code-Structure line is
 "- `<declaration>` // [Protected: ]<the header's comment>", inserted after the line that contains the
 Code-Structure anchor; "Protected: " follows the header, and :prot adds it, with a warning, where the
-header says public. Its keywords line "name<TAB>CLASS" is inserted after the line that equals the
-keywords anchor, with the class index-check expects unless one is given. Constructors and data members
+header says public. Its keywords line "name<TAB>TOKEN" is inserted after the line that equals the
+keywords anchor, with the token index-check expects unless one is given. Constructors and data members
 get no keywords line, and neither does a name that has one already.
 A call with too few arguments or with an option for <Header.h> prints this text and exits 2, and so does an anchor that does
 not match exactly one line; nothing is written then. A name without such a declaration stops the script

@@ -1056,6 +1056,23 @@ date and title.
   menu, tell the text viewer's `File is empty` message from the hex
   viewer's note, which logs nothing, and lead `Cannot open file` and
   `Cannot open folder` to the 8.3 short name of a long one.
+- **The standard:** `.github/copilot-instructions.md`, `CONTRIBUTING.md`
+  and the pull request template write down the rules the sweeps decided,
+  in the same words: every text overload set takes `nullptr` through a
+  `decltype(nullptr)` form (the `print()` forwarders of `Video` take no
+  text and need none), the null-safe `ILogger::log*F()` helpers and
+  `FileBrowser::setTextExtensions()` have fewer forms on purpose, every
+  new text is in flash, no warning is suppressed, where a printf format
+  attribute stands, and what a log line may cost a sketch without a
+  logger, `canLogAllocFailure()` behind `ILogger::isSet()`. The log-line
+  exceptions are the `SDCardLogger` lines after `begin()` and the
+  `Model1: State:` lines of `logState()`; four overrides call their
+  parent later, `TextFileViewer::open()` among them; the standard's code
+  samples are in Allman with four spaces. The pull request template,
+  `RELEASING.md` and the standard name the `-O2` run of the native tests,
+  and the second column of `keywords.txt` is its token in the template,
+  `.editorconfig` and `index-check.py`, which reports a wrong one as
+  `token`.
 
 ## 2.4.1 - 12 December 2026 - Open Items of the Fourth Sweep
 

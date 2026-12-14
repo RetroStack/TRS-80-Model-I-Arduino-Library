@@ -46,19 +46,23 @@ This Arduino library provides hardware interface capabilities for the TRS-80 Mod
 **Secondary Content Area Support** - ContentScreen supports an optional secondary content area positioned below the primary content area:
 
 ```cpp
-class MyDualContentScreen : public ContentScreen {
+class MyDualContentScreen : public ContentScreen
+{
 protected:
-    void _drawContent() override {
+    void _drawContent() override
+    {
         // Primary content rendering (height auto-adjusts for secondary area)
-        drawText(10, 10, "Main Content", 0xFFFF);
+        drawTextF(10, 10, F("Main Content"), 0xFFFF);
     }
 
-    void _drawSecondaryContent() override {
+    void _drawSecondaryContent() override
+    {
         // Secondary content rendering (only called if height > 0)
-        drawSecondaryText(10, 5, "Status Info", 0xFFFF);
+        drawSecondaryTextF(10, 5, F("Status Info"), 0xFFFF);
     }
 
-    uint16_t _getSecondaryContentHeight() const override {
+    uint16_t _getSecondaryContentHeight() const override
+    {
         return 40; // Enable secondary area with 40 pixels height
     }
 
@@ -66,7 +70,7 @@ protected:
 };
 ```
 
-`drawText()` and `drawSecondaryText()` take a position inside their own area, with (0, 0) as its top left corner; text that starts outside the area is not drawn. The color is a raw RGB565 value, which they convert for the panel when they draw.
+`drawTextF()` and `drawSecondaryTextF()`, like the other forms of `drawText()` and `drawSecondaryText()`, take a position inside their own area, with (0, 0) as its top left corner; text that starts outside the area is not drawn. The color is a raw RGB565 value, which they convert for the panel when they draw.
 
 **Key Design Principles:**
 
@@ -82,6 +86,8 @@ protected:
 1. **C-strings** (`const char*`) - For simple static text
 2. **Arduino Strings** (`String`) - For dynamic content built at runtime
 3. **F-strings** (`F()` macro) - For memory-efficient static text stored in Flash. Functions which accept the F macro should have the format <functionName>F, like "alert" and "alertF"
+
+The Implementation Rules below say how a constructor and a few protected helpers take the `F()` form instead, and name the two sets that have fewer forms.
 
 ### String Function Patterns
 
@@ -115,6 +121,10 @@ void setTitleF(const __FlashStringHelper *title); // F-string version
    - `ContentScreen::_setErrorState(const __FlashStringHelper *message)`, beside its `const char *` and `String` forms, with `_setErrorState(decltype(nullptr))` so that a call with `nullptr` stays unambiguous; there is no `_setErrorStateF()`, and the file screens call the overload.
    - `ContentScreen::_drawContentMessage(const __FlashStringHelper *message)`, beside its `const char *` form, with `_drawContentMessage(decltype(nullptr))` so that a call with `nullptr` stays unambiguous. It has no `String` form.
    - `MenuScreen::_setMenuItems(const __FlashStringHelper *const *menuItems, uint8_t menuItemCount, uint8_t selected)`, beside its `const char *const *` form, with a `decltype(nullptr)` form for the same reason and no `String` form.
+7. **Every text overload set takes `nullptr`** - Where two forms of a set take a pointer for the same text, a call with `nullptr` would be ambiguous between them, so the set has a `decltype(nullptr)` member that does what its `const char *` form does with a null pointer. The constructors of `LoggerScreen`, `TextFileViewer`, `BinaryFileViewer`, `FileBrowser` and `SDCardLogger`, `setMenuItems()` and `setButtonItems()`, and the protected helpers of rule 6 have one. A new overload by type beside an existing pointer form comes with it. A form whose name ends in `F` overloads nothing, so it needs none. The `print()` forwarders of `Video`, `print(uint8_t code, bool raw)`, `print(int code, bool raw)` and `print(char character, int base)`, take a character code or a number, not a text: they are no text forms, and this rule does not apply to them.
+8. **Fewer forms on purpose** - Two sets do not have the three forms:
+   - The static helpers `ILogger::logInfoF()`, `logWarnF()`, `logErrF()` and `logDebugF()`, for a logger pointer that may be `nullptr`, take an `F()` format only. They exist for the lines of the library, whose formats are `F()` strings (see Log Lines). A `const char *` form would lose the format check that `info()` and its siblings have and warn under `-Wformat-security` where it has no arguments, and a `String` form would take an `F()` text through a copy on the heap. A sketch with a C string or a `String` tests the pointer with `ILogger::isSet()` and calls `info()`, `warn()`, `err()` or `debug()` of the logger.
+   - `FileBrowser::setTextExtensions(const String *extensions, uint8_t count)` takes a `String` array only. Its `const char *` and `F()` array forms were left out in 2.4.0, and adding them is the owner's decision.
 
 ## Code Standards
 
@@ -124,7 +134,7 @@ void setTitleF(const __FlashStringHelper *title); // F-string version
 - **examples/** - Demonstration code organized by functionality
 - **docs/** - Comprehensive API documentation
 
-Every class has a header of its own name, and its code goes into a `.cpp` of the same name. The code stays in the header for interfaces and the provider bases (`DisplayProvider`, `RenderTarget`, `DisplayProviderBase`, `DisplayProviderTFTCore`, `DisplayProviderTFT`, `DisplayProviderMono`, `BusBase`), the `static inline` pin accessors of `Model1LowLevel`, and small structs. The `Display_*` providers are header-only on purpose: the Arduino build compiles every `.cpp` in `src/`, so a `Display_X.cpp` would be compiled, and fail, in every sketch for which the driver library of that panel is not installed. As a header, a provider is compiled only into a sketch that includes it. A `.cpp` that needs the SD library or the Adafruit GFX Library is gated instead: it starts, before its first include, with `#if __has_include(<SD.h>)` or `#if __has_include(<Adafruit_GFX.h>)`, so that a sketch which does not bring that library in compiles none of it. A `.cpp` that needs only a part of it, as `Model1.cpp`, `Video.cpp` and `M1Shield.cpp` need the SD library, gates that part and its includes. Never put `__has_include` into a header (avr-gcc 7.3, GCC bug 80753, then skips a later `#include` of the same header); CONTRIBUTING.md has the rule.
+Every class has a header of its own name, and its code goes into a `.cpp` of the same name; two are declared beside the classes they belong to, `FormatLogger`, the base of the three loggers, in `ILogger.h`, and `DisplayProviderTFTCore` in `DisplayProviderTFT.h`. The code stays in the header for interfaces and the provider bases (`DisplayProvider`, `RenderTarget`, `DisplayProviderBase`, `DisplayProviderTFTCore`, `DisplayProviderTFT`, `DisplayProviderMono`, `BusBase`), the `static inline` pin accessors of `Model1LowLevel`, and small structs. The `Display_*` providers are header-only on purpose: the Arduino build compiles every `.cpp` in `src/`, so a `Display_X.cpp` would be compiled, and fail, in every sketch for which the driver library of that panel is not installed. As a header, a provider is compiled only into a sketch that includes it. A `.cpp` that needs the SD library or the Adafruit GFX Library is gated instead: it starts, before its first include, with `#if __has_include(<SD.h>)` or `#if __has_include(<Adafruit_GFX.h>)`, so that a sketch which does not bring that library in compiles none of it. A `.cpp` that needs only a part of it, as `Model1.cpp`, `Video.cpp` and `M1Shield.cpp` need the SD library, gates that part and its includes. Never put `__has_include` into a header (avr-gcc 7.3, GCC bug 80753, then skips a later `#include` of the same header); CONTRIBUTING.md has the rule.
 
 Keep the "Code-Structure.md" file in the root directory up-to-date. When adding new functions, classes, files, directories, always keep it up to date. This is very important. This should be used by you as well to have a cached index of all functions and definitions and what they are used for.
 
@@ -154,13 +164,15 @@ Each of these has one home. Use it instead of writing the value or the text agai
 - **Header Guards**: Use uppercase with underscores (e.g., `#ifndef COMPREHENSIVE_SCREEN_H` for `ComprehensiveScreen.h`). Single characters should not be separated (e.g., `ILOGGER_H` not `I_LOGGER_H`). Always include matching comment: `#endif /* HEADER_NAME_H */`
 - **No special characters**: ASCII-only throughout codebase
 - **`begin()`**: A no-argument `begin()` is the standard way to initialize a class of this library. Such a method is defined even when its body is trivial, and it is never removed. Today `Model1` (`begin(int refreshTimer = -1)`), `M1Shield` (`begin()` and `begin(DisplayProvider &)`), `SDCardLogger` and the buses (`BusBase`) have one; `DisplayRenderTarget::begin(cs, dc, rst)` takes the pins of its panel.
-- **Formatting**: Follow `.editorconfig`: four spaces per level in `.h`, `.cpp` and `.ino` and in the Python checkers, two in `.yml` and in the shell scripts, a tab in `keywords.txt` and in the `Makefile`; LF line ends, a final newline, no trailing whitespace (Markdown keeps it, where two spaces break a line). The files of the Patchbay cards in `extras/workbench/cards` are left as they are. Braces stand on a line of their own (Allman style).
+- **Formatting**: Follow `.editorconfig`: four spaces per level in `.h`, `.cpp` and `.ino` and in the Python checkers, two in `.yml` and in the shell scripts, a tab in `keywords.txt` and in the `Makefile`; LF line ends, a final newline, no trailing whitespace (Markdown keeps it, where two spaces break a line). The files of the Patchbay cards in `extras/workbench/cards` are left as they are. Braces stand on a line of their own (Allman style). The code samples of this standard are laid out the same way, and so is a sample on a page of `docs/` or in a README once a change touches it; a `cpp` block of an example README is an excerpt of its sketch, laid out as the sketch is.
 
 ### Declarations
 
 - **Copy prevention**: a class that must not be copied deletes its copy constructor and copy assignment, `= delete`, in its public section, where the compiler names them in its error.
 - **Destructors**: a destructor of a class that derives from one with a virtual destructor is written `~X() override;`, without `virtual`; an overriding method is written `override`, without `virtual`, as well.
 - **File-local code**: a function that only its `.cpp` uses is `static`. A class that only its `.cpp` uses goes into an anonymous namespace there.
+- **Texts in flash**: every new text, a log format, a label, a message or a line an example prints, is an `F()` string or in PROGMEM. The texts of the screens have their homes in `UITexts.h` and `UIHints.h` (see Where Things Live).
+- **Warnings**: no compiler warning or type error is suppressed, by a `#pragma`, a cast or a flag, without the maintainer's agreement. A warning that is a false positive gets a comment where it is reported that says why, as the one of `-Wdelete-non-virtual-dtor` in `DisplayProviderBase.h` does.
 - **Text helpers**: a new helper that writes text takes its inputs first, then the buffer and its size last: `char *buffer, uint8_t size` for a buffer of up to 255 bytes and `size_t size` above, as `hintTexts()` and `fitPathTail()` do. A helper whose output has a fixed size names its `*_SIZE` constant in its comment instead of taking a size. Existing helpers keep their signatures.
 
 ### Log Lines
@@ -169,13 +181,14 @@ Each of these has one home. Use it instead of writing the value or the text agai
 - **Screens** write their title in brackets behind the class, `<Class>[%s]` with `_logName()`: `FileBrowser[%s]: _showDirectory(): '%s' is not listed`.
 - **A helper function** of `utils.cpp`, which no class has, writes `utils` in place of the class: `utils: canLogAllocFailure(): ...`.
 - **Quotes**: the screens and `M1Shield` put a text, a title, a name or a path in single quotes, `'...'`. `Model1`, `Video`, `ROM` and `SDCardLogger` write the path of a file bare: `cannot open DUMP.BIN for writing`. A new line follows the class it is in.
-- **Exception**: the line `SDCardLogger` writes on `Serial` about a file it cannot open or write names no function: `SDCardLogger: cannot open session.log for writing (8.3 names only, in a folder that exists); ...`.
-- **Formats** are `F()` strings. A string in flash goes in with `%S`, a 32-bit value with `%lu` or `%ld`.
+- **Exceptions**: two kinds of line name no function. The lines `SDCardLogger` writes on `Serial` outside `begin()`, when a line or printed text cannot be written or its file name was refused, are reached from several of its methods: `SDCardLogger: cannot open session.log for writing (8.3 names only, in a folder that exists); no more lines are written until begin() succeeds`. The lines of its `begin()` follow the form: `SDCardLogger: begin(): cannot open session.log for writing (...)`. And `Model1.logState()` writes the state in parts, each an info line `Model1: State: <part>`.
+- **Formats** are `F()` strings. A string in flash goes in with `%S`, a 32-bit value with `%lu` or `%ld`. A logger method that takes a `const char *` format carries `__attribute__((format(printf, 2, 3)))`, behind `override` where it has one, with 2 and 3 as its numbers, as the object counts as the first argument; an `F()` form never carries it, as no compiler reads a format in flash.
+- **Cost without a logger**: a sketch that makes no logger object keeps no log code. Every line stands behind `ILogger::isSet()` or one of the `log*F()` helpers, which fold to `false` there, and a helper of your own that reads that flag is `__attribute__((always_inline))`. A function that is out of line and tests the flag inside is called behind `ILogger::isSet()` itself: a line about a failed allocation reads `if (ILogger::isSet(logger) && canLogAllocFailure(logger))`, and a call of `Screen::_logAllocFailure()` whose format is chosen at run time stands behind it as well. A line that follows from a failure and counts none itself asks `hasAllocFailureLogStack()` instead. The `F()` forms of `ILogger` and `_formatFlash()` stay in `ILogger.cpp`, and `canLogAllocFailure()` and `hasAllocFailureLogStack()` in `utils.cpp`, each in a section of its own; [CONTRIBUTING.md](../CONTRIBUTING.md) says why. SimpleModel1 must not grow after a change to logging, and `extras/ci/no-logger-cost.sh` checks every example without a logger.
 - **Levels** are those of the Log Levels table of [docs/ILogger.md](../docs/ILogger.md#log-levels): an error for a call that was refused or failed, a warning for a call with nothing to do, an argument that was corrected, or a hazard or a requirement the call goes on past (a line held low, no memory refresh, the refresh timer whose interrupt has to call `Model1.nextUpdate()`), info for an outcome, debug for progress. A line about a failed allocation is an error, logged through `canLogAllocFailure()` or `Screen::_logAllocFailure()`.
 
 ### Example Structure
 
-- Each example should have `.ino`, `.h`, `.cpp`, and `README.md` files. A sketch that defines no class ships its `.ino` and `README.md` only: no empty `.h` or `.cpp` is added for it.
+- Each example should have `.ino`, `.h`, `.cpp`, and `README.md` files. A sketch that defines no class, or only plain structs of data, ships its `.ino` and `README.md` only: no empty `.h` or `.cpp` is added for it.
 - Each example folder also holds `<Sketch>.wbench`, its Patchbay bench, with the banner Patchbay 1.0.0 writes; Patchbay names a new bench `.patchbay`, so a new example's bench is renamed or copied from a sibling's (see `extras/workbench/README.md`).
 - README files should include usage examples and learning objectives
 - Documentation should be moved from `.ino` files to README files for accessibility
@@ -225,21 +238,24 @@ Serial.begin(9600);  // Using 9600 for compatibility with older terminal softwar
 - **Rule**: All derived screen classes must explicitly call parent constructors in initialization lists
 - **Rule**: When overriding virtual methods (`open()`, `close()`, `loop()`), always call parent implementation first; in `close()` it comes last, after the cleanup of the class itself
 - **Reason**: Ensures proper initialization, cleanup, and functionality inheritance
-- **Exceptions**: Three overrides of the library call their parent later on purpose, and stay that way, because moving the call would change the order in which frames are drawn: `ButtonScreen::open()` settles its selection and `FileBrowser::open()` sets its loading state before the parent draws the first frame, and `ConsoleScreen::loop()` calls `ContentScreen::loop()` after its own work.
+- **Exceptions**: Four overrides of the library call their parent later on purpose, and stay that way, because moving the call would change the order in which frames are drawn: `ButtonScreen::open()` settles its selection, `FileBrowser::open()` sets its loading state and `TextFileViewer::open()` goes back to the first page and the first column before the parent draws the first frame, and `ConsoleScreen::loop()` calls `ContentScreen::loop()` after its own work.
 
 ```cpp
 // CORRECT - Constructor calls
-class MyMenu : public MenuScreen {
+class MyMenu : public MenuScreen
+{
 public:
     MyMenu() : MenuScreen() { /* custom init */ }
 };
 
-class MyContent : public ContentScreen {
+class MyContent : public ContentScreen
+{
 public:
     MyContent() : ContentScreen() { /* custom init */ }
 };
 
-class MyScreen : public Screen {
+class MyScreen : public Screen
+{
 public:
     MyScreen() : Screen() { /* custom init */ }
 
@@ -250,18 +266,24 @@ public:
 };
 
 // CORRECT - Virtual method overrides
-bool MyScreen::open() {
-    if (!Screen::open()) return false;  // Call parent first
+bool MyScreen::open()
+{
+    if (!Screen::open()) // Call parent first
+    {
+        return false;
+    }
     // Add custom logic here
     return true;
 }
 
-void MyScreen::close() {
+void MyScreen::close()
+{
     // Custom cleanup here
-    Screen::close();  // Call parent last for close()
+    Screen::close(); // Call parent last for close()
 }
 
-void MyScreen::loop() {
+void MyScreen::loop()
+{
     // Screen::loop() is pure virtual and has no body: a class that derives
     // from Screen directly has no parent loop() to call. A ContentScreen or
     // MenuScreen subclass calls its parent first (see below).
@@ -269,7 +291,8 @@ void MyScreen::loop() {
 }
 
 // WRONG - Missing parent calls
-class BadMenu : public MenuScreen {
+class BadMenu : public MenuScreen
+{
 public:
     BadMenu() { /* Missing : MenuScreen() */ }
 };
@@ -285,9 +308,11 @@ public:
 
 ```cpp
 // CORRECT - ConsoleScreen constructor
-class MyConsole : public ConsoleScreen {
+class MyConsole : public ConsoleScreen
+{
 public:
-    MyConsole() : ConsoleScreen() {
+    MyConsole() : ConsoleScreen()
+    {
         setTitleF(F("My Console"));
         setTextColor(0xFFFF);  // Raw RGB565: the console converts it when it draws
         setTextSize(1);
@@ -295,7 +320,8 @@ public:
     }
 
 protected:
-    void _executeOnce() override {
+    void _executeOnce() override
+    {
         // Display operations go here - called about 100 ms after the screen opens
         cls();
         println(F("Welcome message"));
@@ -303,11 +329,13 @@ protected:
 };
 
 // WRONG - Display operations in constructor
-class BadConsole : public ConsoleScreen {
+class BadConsole : public ConsoleScreen
+{
 public:
-    BadConsole() : ConsoleScreen() {
-        cls();                    // BAD - display operation in constructor
-        println(F("Welcome"));   // BAD - display operation in constructor
+    BadConsole() : ConsoleScreen()
+    {
+        cls();                 // BAD - display operation in constructor
+        println(F("Welcome")); // BAD - display operation in constructor
     }
 };
 ```
@@ -321,19 +349,22 @@ public:
 
 ```cpp
 // CORRECT - ContentScreen derivative
-void MyContentScreen::loop() {
-    ContentScreen::loop();  // Handle notification timeouts
+void MyContentScreen::loop()
+{
+    ContentScreen::loop(); // Handle notification timeouts
     // Add custom loop logic here
 }
 
 // CORRECT - MenuScreen derivative
-void MyMenuScreen::loop() {
-    MenuScreen::loop();     // Calls ContentScreen::loop() internally
+void MyMenuScreen::loop()
+{
+    MenuScreen::loop(); // Calls ContentScreen::loop() internally
     // Add custom loop logic here
 }
 
 // WRONG - Missing parent call
-void BadMenuScreen::loop() {
+void BadMenuScreen::loop()
+{
     // Custom logic only - notifications will never timeout!
 }
 ```
@@ -366,11 +397,11 @@ void BadMenuScreen::loop() {
 
 ### Build and Test
 
-People build and test as [CONTRIBUTING.md](../CONTRIBUTING.md) says: the native tests with `make -C extras/test`, plain and with `SANITIZE=1`; every example that uses the changed code compiled with `arduino-cli compile --fqbn arduino:avr:mega --library . --warnings default --clean`; and the checkers of `extras/tools`.
+People build and test as [CONTRIBUTING.md](../CONTRIBUTING.md) says: the native tests with `make -C extras/test`, plain, with `SANITIZE=1` and at `-O2` with GCC's overflow and format warnings as errors, as the native-tests job of the workflow runs them; every example that uses the changed code compiled with `arduino-cli compile --fqbn arduino:avr:mega --library . --warnings default --clean`; and the checkers of `extras/tools`.
 
 ### Host Tests
 
-New logic that needs no hardware goes into `utils.*`, or into a kernel such as `InputKernel`, and gets a test in `extras/test`. An `int` has 16 bits on the Mega and 32 on the host, so the code uses fixed-width types where the width matters, and the test checks the boundaries the 16-bit arithmetic has. Run the tests plain and with `make -C extras/test SANITIZE=1`.
+New logic that needs no hardware goes into `utils.*`, or into a kernel such as `InputKernel`, and gets a test in `extras/test`. An `int` has 16 bits on the Mega and 32 on the host, so the code uses fixed-width types where the width matters, and the test checks the boundaries the 16-bit arithmetic has. Run the tests plain, with `make -C extras/test SANITIZE=1` and at `-O2`, as [Native Tests](../CONTRIBUTING.md#native-tests) shows.
 
 ### Changelog
 

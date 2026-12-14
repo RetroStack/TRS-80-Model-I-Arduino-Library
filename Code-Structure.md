@@ -1288,7 +1288,7 @@ The text of bus values and of pin and bus directions, for the state strings of t
 - `char pinStatus(bool value)` // Convert boolean to pin status character
 - `char busStatus(uint8_t value)` // Convert the direction of an 8-bit bus to a status character; '?' for a mix of inputs and outputs
 - `char busStatus16(uint16_t value)` // Convert the direction of a 16-bit bus to a status character; '?' for a mix of inputs and outputs
-- `bool canLogAllocFailure(ILogger* logger)` // Whether a line about a failed allocation can go to a logger now: there is one, and ALLOC_FAILURE_LOG_STACK (utils.h) bytes are free for the frames of the line. A line that cannot is counted, and the first one that can is preceded by a line with that count
+- `bool canLogAllocFailure(ILogger* logger)` // Whether a line about a failed allocation can go to a logger now: there is one, and ALLOC_FAILURE_LOG_STACK (utils.h) bytes are free for the frames of the line. A line that cannot is counted, and the first one that can is preceded by a line with that count; out of line, so it is called behind ILogger::isSet(logger)
 
 ## Utils (utils.h)
 

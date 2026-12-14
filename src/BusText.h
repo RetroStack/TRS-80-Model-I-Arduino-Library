@@ -23,6 +23,6 @@ char busStatus16(uint16_t value); // Get the direction character of a 16-bit bus
 
 class ILogger; // Defined in ILogger.h; canLogAllocFailure() takes a pointer, so the name is enough
 
-bool canLogAllocFailure(ILogger *logger); // Whether a line about a failed allocation can go to a logger now: there is one, and ALLOC_FAILURE_LOG_STACK (utils.h) bytes are free for the frames of the line. A line that cannot is counted, and the first one that can is preceded by a line with that count
+bool canLogAllocFailure(ILogger *logger); // Whether a line about a failed allocation can go to a logger now: there is one, and ALLOC_FAILURE_LOG_STACK (utils.h) bytes are free for the frames of the line. A line that cannot is counted, and the first one that can is preceded by a line with that count; out of line, so it is called behind ILogger::isSet(logger)
 
 #endif /* BUS_TEXT_H */

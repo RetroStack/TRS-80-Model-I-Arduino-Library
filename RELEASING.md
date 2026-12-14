@@ -30,12 +30,15 @@ The steps that turn the state of `main` into a release of the library. A step ma
    - `keywords.txt` has every public name, with one tab between the name and `KEYWORD1`, `KEYWORD2` or `LITERAL1`.
    - The page of each changed class in `docs/`.
    - `depends=` in `library.properties`, `LIBRARIES` in `.github/workflows/build.yml`, `lib_deps` in `platformio.ini` and the tables in [docs/Compatibility.md](docs/Compatibility.md), when the version of a dependency changed, and the Board and Core table of Compatibility when the workflow changed the version of the core, `arduino-cli` or Arduino Lint. `python3 extras/tools/deps-check.py` compares them.
-5. **Run the native tests**, plain and under the sanitizers:
+5. **Run the native tests**, plain, under the sanitizers and at `-O2` with GCC's overflow and format warnings as errors, as the native-tests job runs them:
 
    ```sh
    make -C extras/test
    make -C extras/test SANITIZE=1
+   make -C extras/test CXX=g++-14 CXXFLAGS="-O2 -Wall -Wextra -Werror=array-bounds -Werror=stringop-overflow -Werror=format-overflow -Werror=format-security"
    ```
+
+   Another GCC, such as `g++-15`, does for `g++-14`, but not `g++` on macOS, which is Apple clang and does not know these warnings.
 
    Where Arduino Lint is installed, run it as the lint job does: `arduino-lint --library-manager submit`.
 6. **Compile the examples against the working copy and run the checkers**, as [CONTRIBUTING.md](CONTRIBUTING.md) describes, with `extras/ci/no-logger-cost.sh` on the ELF files of the examples. `--library .` matters: without it a copy of the library in the Arduino `libraries` folder is built instead.
