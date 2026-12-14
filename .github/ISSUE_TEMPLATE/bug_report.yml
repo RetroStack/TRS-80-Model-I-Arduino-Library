@@ -14,7 +14,7 @@ body:
     id: library-version
     attributes:
       label: Library version
-      description: 'The version that was built. A verbose compile prints it as `Using library TRS-80 Model1 at version ... in folder: ...` (`arduino-cli compile -v`; in the Arduino IDE, "Show verbose output during compilation" in the preferences), and the SupportReport example prints it at run time. If you cloned the repository, add the commit.'
+      description: 'The version that was built. A verbose compile prints it as `Using library TRS-80 Model1 at version ... in folder: ...` (`arduino-cli compile -v`; in the Arduino IDE, "Show verbose output during compilation" in the preferences), and the SupportReport example prints it at run time. Between releases `main` keeps the number of the last release: if you installed from `main`, add the commit, which `git rev-parse --short HEAD` prints in a clone and `unzip -z` prints for the downloaded ZIP, or else the date of the download.'
       placeholder: "2.4.1"
     validations:
       required: true
@@ -53,7 +53,14 @@ body:
     id: model1
     attributes:
       label: Model I revision
-      description: Only if the bus is involved. Board revision or clone, the ROM set and its checksums as the SimpleROM example prints them, and whether the TEST signal modification from `docs/TESTMod.md` is fitted.
+      description: 'Only if the bus is involved. Board revision or clone, the ROM set and its checksums as the SimpleROM example prints them, whether the TEST signal modification from `docs/TESTMod.md` is fitted, the RAM (4 KB or 16 KB), whether the lower-case modification is fitted, an Expansion Interface or another device on the edge connector, and what edge pin 39 carries: the `Model I powered:` line of SupportReport with the Model I switched on, or +5V or ground measured. Also the order in which the Arduino and the Model I were switched on, and whether the Mega runs from USB or a supply of its own.'
+      placeholder: "Rev E, 16 KB, no TEST mod, lower-case mod, no Expansion Interface, Model I powered: yes; Arduino first, on USB"
+  - type: input
+    id: sd-card
+    attributes:
+      label: SD card
+      description: 'Only if the card is involved. Its capacity and make, how it was formatted (FAT16, FAT32 or exFAT, and on a Mac the scheme Disk Utility shows, Master Boot Record or GUID Partition Map), the `SD card:` line of SupportReport, and whether another card behaves the same.'
+      placeholder: "16 GB SDHC, FAT32 on Master Boot Record, SupportReport: card mounted"
   - type: textarea
     id: what-happens
     attributes:

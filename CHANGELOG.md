@@ -876,6 +876,17 @@ date and title.
   `inputDropHeld()` now say so, and Input Timing says how a sketch rules
   it out: each `was...Pressed()` and `wasJoystickMoved()` once, just
   before that `setScreen()`.
+- **Issue forms:** the bug report and the hardware report ask for the SD
+  card when one is involved: its capacity, how it was formatted and the
+  `SD card:` line of SupportReport. They ask for what tells one Model I
+  from the next as well: the RAM, the lower-case modification, an
+  Expansion Interface or another device on the edge connector, and what
+  edge pin 39 carries; the bug report also asks in which order the two
+  machines were switched on and how the Mega is supplied. Every form, and
+  Asking for Help in `docs/Troubleshooting.md`, says that `main` keeps the
+  number of the last release between releases and asks a report from
+  `main` for its commit, or the date of the download. The hardware report
+  carries the label `hardware report`.
 
 ## 2.4.1 - 12 December 2026 - Open Items of the Fourth Sweep
 
