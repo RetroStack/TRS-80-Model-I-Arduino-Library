@@ -1223,7 +1223,9 @@ static void testBrowserBack()
     press(FAKE_PIN_SELECT);
     press(FAKE_PIN_MENU);
     FileBrowser *back = dynamic_cast<FileBrowser *>(M1Shield.getScreen());
-    CHECK(back != nullptr && back != browser, "MENU in the viewer leads back to a browser built anew");
+    // The browser the file was opened from is a BrowserProbe, and the one built anew is a plain FileBrowser.
+    // Comparing addresses proves nothing: the allocator may give the new browser the block the old one freed, as glibc does.
+    CHECK(back != nullptr && dynamic_cast<BrowserProbe *>(back) == nullptr, "MENU in the viewer leads back to a browser built anew");
     if (back == nullptr)
     {
         return;
