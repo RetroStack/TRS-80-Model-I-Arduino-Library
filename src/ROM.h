@@ -37,6 +37,7 @@ public:
     const __FlashStringHelper *identifyROM() const; // Identify ROM contents and return description string; nullptr if unknown or refused
 
     // Each needs #include <SDCard.h> in the sketch: without the SD library it does not link
+    // true once the SD library took every byte; the last block and the file size reach the card in close(), which reports nothing
     bool dumpROMToSD(uint8_t rom, const char *filename) const;                 // Dump single ROM contents as binary to SD card file, replacing the file
     bool dumpROMToSD(uint8_t rom, String filename) const;                      // Dump single ROM contents to SD card file named by an Arduino String object
     bool dumpROMToSDF(uint8_t rom, const __FlashStringHelper *filename) const; // Dump single ROM contents to SD card file named by a FlashString (F() macro)

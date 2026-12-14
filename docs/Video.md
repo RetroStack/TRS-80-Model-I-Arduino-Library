@@ -347,7 +347,7 @@ Returns the total number of characters in the viewport.
 
 ## Address Calculation
 
-These calculate addresses in video memory (0x3C00-0x3FFF, 64 bytes per row) and read nothing. None of them checks its arguments: a coordinate outside the viewport gives an address outside of it, and a row past the screen an address past video memory.
+`getRowAddress()`, `getColumnAddress()` and `getAddress()` calculate addresses in video memory (0x3C00-0x3FFF, 64 bytes per row) and read nothing. They do not check their arguments: a coordinate outside the viewport gives an address outside of it, and a row past the screen an address past video memory. `getAbsoluteX()` and `getAbsoluteY()` give screen coordinates and hold them to the last column and row of the screen; a position past the viewport that is still on the screen is given as it is.
 
 ### `uint16_t getRowAddress(uint8_t y) const`
 
@@ -472,7 +472,7 @@ Prints a string held in flash at the specified coordinates: `video.printF(0, 0, 
 
 ### `bool print(uint8_t x, uint8_t y, const char* str, uint16_t length)`
 
-Prints the first `length` characters of an array at the specified coordinates. The array needs no terminating zero. A `length` of 0 is a warning in the log: nothing is printed, the cursor stays and the result is `true`.
+Prints the first `length` characters of an array at the specified coordinates. The array needs no terminating zero, and the call does not stop at one: it reads `length` bytes, and a zero among them is skipped as `print()` skips it. Pass the length of the text, as `strlen()` gives it, not the size of a larger buffer. A `length` of 0 is a warning in the log: nothing is printed, the cursor stays and the result is `true`.
 
 **Parameters:**
 
@@ -492,7 +492,7 @@ Writes a block of character codes at the specified coordinates as they are. This
 - `data`: Character codes to write
 - `length`: Number of codes to write
 
-**Returns:** `false`, after one error in the log, when the bus is not mutable or `data` is null; nothing is written and the cursor stays where it was. A length of 0 writes nothing and returns `true`.
+**Returns:** `false`, after one error in the log, when the bus is not mutable or `data` is null; nothing is written and the cursor stays where it was. A `length` of 0 is a warning in the log: nothing is written, the cursor stays and the result is `true`.
 
 The block moves the cursor like printed text: it wraps at the right edge of the viewport and the cursor ends behind the last code. A block that ends in the last cell of the viewport leaves the viewport as it is; see [Behavior Details](#behavior-details).
 
@@ -515,7 +515,7 @@ size_t write(int n);
 
 Implements the Print interface for standard Arduino print functionality. The first two are what `Video` implements; the others are the forms `write()` has on `Serial`: `video.write("text")` writes the text at the cursor, `video.write(buffer, size)` takes a buffer of `char` as well, and `video.write('A')`, `video.write(65)` or `video.write(0)` writes one character, the low byte of a wider number. A number is written as digits by `print()`, never by `write()`.
 
-All of them return the number of characters written, which is 0 when the bus is not mutable. Such a refusal logs one error, except for a line ending written by itself, as `println()` writes it, which the next sentences cover. The inherited `print()` and `println()` methods report the same count. A `println()` that is refused logs one error and not a second one for its line ending. A `println()` with nothing to print logs an error for its line ending, unless the last call of this `Video` that needed the bus, however long ago, was refused and the bus is still not mutable; one that follows a call that went through always does.
+All of them return the number of characters written, which is 0 when the bus is not mutable. Such a refusal logs one error, except for a line ending written by itself, as `println()` writes it, which the next sentences cover. The inherited `print()` and `println()` methods report the same count. A `print()` writes some values in several steps, and each step that is refused logs an error of its own: a negative number is its minus sign and then its digits, so `video.print(-5)` logs two, and a `float` is its whole part, the point and each decimal, so `video.print(3.14)` logs four. A `println()` of text that is written in one step and refused logs one error and not a second one for its line ending. A `println()` with nothing to print logs an error for its line ending, unless the last call of this `Video` that needed the bus, however long ago, was refused and the bus is still not mutable; one that follows a call that went through always does.
 
 ## Reading Methods
 

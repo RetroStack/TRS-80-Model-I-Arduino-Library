@@ -77,8 +77,8 @@ public:
     uint8_t getHeight() const; // Get viewport height
     uint16_t getSize() const;  // Get total viewport size in characters
 
-    uint8_t getAbsoluteX(uint8_t x) const; // Convert relative X to absolute screen coordinate
-    uint8_t getAbsoluteY(uint8_t y) const; // Convert relative Y to absolute screen coordinate
+    uint8_t getAbsoluteX(uint8_t x) const; // Convert relative X to absolute screen coordinate; a position past the edge of the screen gives its last column
+    uint8_t getAbsoluteY(uint8_t y) const; // Convert relative Y to absolute screen coordinate; a position past the edge of the screen gives its last row
 
     // A length of 0 is not refused by cls(), print() and writeRaw() with a length, nor by read(): each warns, does
     // nothing and returns true, or from read() an empty string that has to be freed or 0 cells read into a buffer,
@@ -116,7 +116,7 @@ public:
     bool print(uint8_t x, uint8_t y, const char *str);                         // Print string at specified position; false if refused
     bool print(uint8_t x, uint8_t y, String str);                              // Print Arduino String object at specified position; false if refused
     bool printF(uint8_t x, uint8_t y, const __FlashStringHelper *str);         // Print FlashString (F() macro) at specified position, read from flash as it is written; false if refused
-    bool print(uint8_t x, uint8_t y, const char *str, uint16_t length);        // Print string at specified position with length limit; false if refused
+    bool print(uint8_t x, uint8_t y, const char *str, uint16_t length);        // Print the first length characters of an array at a position; it needs no terminating zero and does not stop at one; false if refused
     bool writeRaw(uint8_t x, uint8_t y, const uint8_t *data, uint16_t length); // Write character codes at specified position as they are, graphics and control codes included; false if refused
 
     void setAutoScroll(bool autoScroll);        // Enable or disable automatic scrolling

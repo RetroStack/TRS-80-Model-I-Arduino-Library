@@ -139,7 +139,7 @@ Logs a human-readable hexdump of the ROM contents in hex and ASCII.
 - `relative`: If true, shows relative addresses; if false, shows absolute addresses
 - `bytesPerLine`: Number of bytes to display per line (default: 32)
 
-**Returns:** `false` when nothing was printed: there is no logger, the ROM number is invalid, the bus is not mutable or `bytesPerLine` is not 1 to 60
+**Returns:** `false` when nothing was printed: there is no logger, the ROM number is invalid, the bus is not mutable or `bytesPerLine` is not 1 to 60, or there is no memory for the buffers of a line, which `Model1` logs to its own logger, as [`Model1.printMemoryContents()`](Model1.md#memory-display) says
 
 _This form prints through the logger in use and nowhere else: the logger of the ROM or, without one, the logger of `Model1`. With neither it prints nothing and returns `false`; it does not fall back to `Serial`._
 
@@ -154,7 +154,7 @@ Prints the same hexdump to any `Print`: `Serial`, an open SD card file, a consol
 - `output`: Where the dump is printed
 - `rom`, `style`, `relative`, `bytesPerLine`: As above
 
-**Returns:** `false` when nothing was printed: the ROM number is invalid, the bus is not mutable or `bytesPerLine` is not 1 to 60
+**Returns:** `false` when nothing was printed: the ROM number is invalid, the bus is not mutable or `bytesPerLine` is not 1 to 60, or there is no memory for the buffers of a line, as above
 
 ```cpp
 rom.printROMContents(Serial, 0);                        // ROM A to the serial port
@@ -208,7 +208,7 @@ bool dumpAllROMsToSDF(const __FlashStringHelper *filename) const;          // ..
 0x33FF, as one image of 13312 bytes, whether a ROM D is fitted or not.
 
 Both require the TEST* signal to be active. A file that already exists is
-replaced, so the file always holds exactly one image. Both return `false` if
+replaced. Both return `false` if
 the file name is null or empty, the ROM number is above 3, the bus is not mutable, the
 card cannot be mounted, the file cannot be replaced or opened, or a write is
 short. The file name and the ROM number are checked first, before the bus, as
@@ -216,10 +216,19 @@ short. The file name and the ROM number are checked first, before the bus, as
 empty name is refused with one error that says so, whether the bus is taken
 or not. The bus is checked before the card: a dump that is refused because
 the bus is not mutable logs one error and leaves an existing file as it is.
-The dump is the one of [`Model1.dumpMemoryToSD()`](Model1.md#dumping-memory-to-sd-card), which
+A dump that fails later has already removed the old file, and what it wrote
+up to then stays on the card. The dump is the one of
+[`Model1.dumpMemoryToSD()`](Model1.md#dumping-memory-to-sd-card), which
 describes how the card is mounted, what an empty slot costs and the 8.3 file
 names the SD library opens. The ROM logs one line for the outcome: an info
 line that names the ROM, its address, its size and the file, or an error.
+
+`true`, and the info line, mean that the SD library took every byte. The
+last block and the size of the file reach the card only when the file is
+closed at the end of the call, and the SD library reports nothing from that
+step: neither `true` nor the info line confirms that the last block reached
+the card, and a card that is pulled or fails in those last milliseconds can
+leave a file of size 0. Keep the card in until the call has returned.
 
 The file name is taken as a C-string, as an Arduino `String` or, with the
 `...F()` forms, as a FlashString: `rom.dumpROMToSDF(0, F("rom0.bin"))`. The SD

@@ -914,6 +914,20 @@ date and title.
   corrected argument; they now name the hazards and requirements the bus
   layer warns of, the refresh notice of `begin(1)` and `begin(2)` among
   them, which stays a warning.
+- **Video and ROM:** `docs/ROM.md` said that a dump file always holds
+  exactly one image, and neither the page nor `ROM.h` said what `true`
+  means: as for `Model1.dumpMemoryToSD()`, which the dumps run through, a
+  dump that fails later has removed the old file, and the last block
+  reaches the card in a close that reports nothing. Both say so now, and
+  the page counts a line buffer without memory among the reasons
+  `printROMContents()` returns `false`. `docs/Video.md` said that none of
+  the address helpers checks its arguments, though `getAbsoluteX()` and
+  `getAbsoluteY()` stop at the edge of the screen, which the header and
+  the index now say too; `writeRaw()` with a length of 0 is a warning, as
+  for its siblings; `print(x, y, str, length)` reads `length` bytes past
+  any zero, where the header and the index spoke of a length limit; and a
+  refused `print()` of a negative number or a `float` logs an error for
+  each step it writes in.
 
 ## 2.4.1 - 12 December 2026 - Open Items of the Fourth Sweep
 

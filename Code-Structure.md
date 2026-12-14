@@ -745,8 +745,8 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `uint8_t getWidth() const` // Get viewport width
 - `uint8_t getHeight() const` // Get viewport height
 - `uint16_t getSize() const` // Get total viewport size
-- `uint8_t getAbsoluteX(uint8_t x) const` // Convert relative to absolute X coordinate
-- `uint8_t getAbsoluteY(uint8_t y) const` // Convert relative to absolute Y coordinate
+- `uint8_t getAbsoluteX(uint8_t x) const` // Convert relative X to absolute screen coordinate; a position past the edge of the screen gives its last column
+- `uint8_t getAbsoluteY(uint8_t y) const` // Convert relative Y to absolute screen coordinate; a position past the edge of the screen gives its last row
 - `bool cls()` // Clear screen with spaces; false if refused
 - `bool cls(char character)` // Clear screen with specific character; false if refused
 - `bool cls(const char* characters)` // Clear screen with character array; false if refused
@@ -769,7 +769,7 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `bool print(uint8_t x, uint8_t y, const char* str)` // Print string at specific coordinates; false if refused
 - `bool print(uint8_t x, uint8_t y, String str)` // Print String object at specific coordinates; false if refused
 - `bool printF(uint8_t x, uint8_t y, const __FlashStringHelper* str)` // Print FlashString at specific coordinates, read from flash as it is written; false if refused
-- `bool print(uint8_t x, uint8_t y, const char* str, uint16_t length)` // Print string with length limit; false if refused
+- `bool print(uint8_t x, uint8_t y, const char* str, uint16_t length)` // Print the first length characters of an array at a position; it needs no terminating zero and does not stop at one; false if refused
 - `bool writeRaw(uint8_t x, uint8_t y, const uint8_t* data, uint16_t length)` // Write character codes at specific coordinates as they are, graphics and control codes included; false if refused
 - `void setAutoScroll(bool autoScroll)` // Enable/disable automatic scrolling
 - `void setLowerCaseMod(bool hasLowerCaseMod)` // Configure lowercase character support
