@@ -139,7 +139,7 @@ logger.mute();                                          // Neither gets anything
 - **Loops are cut.** A composite cannot be added to itself. When two composites are registered with each other, or a logger logs to the composite from inside its own call, the line comes back to a composite that is busy forwarding. It drops what comes back, so every logger takes a line once and nothing recurses. The same holds for printed text and for `flush()`.
 - **One slow logger slows all.** The loggers are called one after the other, and a call returns when the last one is done. With an `SDCardLogger` among them every line waits for the card.
 - **A logger that fails does not stop the others.** An `SDCardLogger` whose card is gone drops its lines; the loggers behind it still get theirs.
-- **Size.** A `CompositeLogger` object takes 23 bytes of SRAM, 16 of them for the eight pointers. It allocates nothing on the heap.
+- **Size.** A `CompositeLogger` object takes 23 bytes of SRAM, as the compiler counts them, 16 of them for the eight pointers. It allocates nothing on the heap.
 - **Stack.** A line is formatted once, into 255 bytes on the stack, and the loggers of the library take the formatted message without a second buffer. The deepest path, an `F()` line into a `LoggerScreen` and a `SerialLogger` on an ST7789 display, comes to about 670 bytes, added up from the stack frames in the compiled code and not measured on a running board. A logger of your own that does not override `_logFormatted()` adds its own buffer, see [Implementing a Logger](ILogger.md#implementing-a-logger).
 
 ## Example

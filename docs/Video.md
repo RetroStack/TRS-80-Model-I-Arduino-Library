@@ -77,7 +77,7 @@ The `Video` class provides comprehensive control over the TRS-80 Model I video R
 Video();
 ```
 
-Creates a Video instance using the full 64x16 screen viewport. The cursor starts at position (0,0), auto-scroll is enabled, and lowercase modification and the 32-character layout are disabled by default. The constructor touches no hardware, so a `Video` can be a global object: `Video video;`, which is the object the samples on this page use. An object takes 17 bytes of SRAM, and several can be used side by side, each with a viewport and a cursor of its own.
+Creates a Video instance using the full 64x16 screen viewport. The cursor starts at position (0,0), auto-scroll is enabled, and lowercase modification and the 32-character layout are disabled by default. The constructor touches no hardware, so a `Video` can be a global object: `Video video;`, which is the object the samples on this page use. An object takes 17 bytes of SRAM, as the compiler counts them, and several can be used side by side, each with a viewport and a cursor of its own.
 
 Everything that reads or writes the screen needs the bus: call `Model1.begin()` and `Model1.activateTestSignal()` first. While the bus is not mutable such a method is refused: it logs one error, leaves the screen and the cursor as they are and returns `false`, 0 or `nullptr`, as described with each method. The error names the method that was refused, as in `Video: cls(): bus is not mutable; call Model1.activateTestSignal() first`; the inherited `print()` and `println()` are refused as `write()`.
 

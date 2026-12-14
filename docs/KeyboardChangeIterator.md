@@ -176,8 +176,9 @@ separately.
   buffers may be reused immediately.
 - Both snapshots are `KeyboardChangeIterator::ROWS` bytes, 8, one for each row
   of the matrix. The shift key is in row `SHIFT_ROW`, 7, at the bit
-  `SHIFT_MASK`, 0x01; with its position an iterator takes 19 bytes, on the stack of
-  the function that holds it.
+  `SHIFT_MASK`, 0x01; with its position an iterator takes
+  19 bytes, as the compiler counts them, on the stack of the function that
+  holds it.
 - The iterator reads no hardware and logs nothing. It needs neither the bus
   nor a `Keyboard`.
 

@@ -117,7 +117,7 @@ jobs:
       - name: Signatures quoted in docs/ against the headers
         if: ${{ !cancelled() }}
         run: python3 extras/tools/sig-check.py
-      - name: Links and shape of the docs pages
+      - name: Links, shape and quoted object sizes of the docs pages
         if: ${{ !cancelled() }}
         run: python3 extras/tools/doc-check.py
       - name: Links of the root pages, .github with the issue forms, the extras READMEs and those of Shield and Case

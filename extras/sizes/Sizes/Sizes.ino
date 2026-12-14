@@ -4,10 +4,11 @@
  *
  * This sketch does not compile, on purpose. Each line below names an incomplete template with the size of
  * one class in it, so that the compiler stops with one error per class, which reads like
- *   error: aggregate 'SizeIs<45, 2> a2' has incomplete type and cannot be defined
- * where 45 is sizeof(ContentScreen) and 2 is the number of the line. Compile it against your working copy:
+ *   error: aggregate 'SizeIs<N, 2> a2' has incomplete type and cannot be defined
+ * where N is sizeof(ContentScreen) and 2 is the tag of its line below. Compile it against your working copy:
  *   arduino-cli compile --fqbn arduino:avr:mega --library . extras/sizes/Sizes
- * The README beside this folder holds the sizes it printed last.
+ * The README beside this folder holds the sizes it printed last, and extras/tools/doc-check.py checks the
+ * pages of docs/ that quote them against that table.
  *
  * Authors: Marcel Erz (RetroStack)
  * License: MIT

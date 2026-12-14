@@ -30,7 +30,7 @@ The `Keyboard` class provides high-level access to the TRS-80 Model I keyboard. 
 Keyboard();
 ```
 
-Creates a new Keyboard instance with a saved state in which no key is down. The constructor touches no hardware, so a `Keyboard` can be a global object: `Keyboard keyboard;`, which is the object the samples on this page use. An object takes 10 bytes of SRAM.
+Creates a new Keyboard instance with a saved state in which no key is down. The constructor touches no hardware, so a `Keyboard` can be a global object: `Keyboard keyboard;`, which is the object the samples on this page use. An object takes 10 bytes of SRAM, as the compiler counts them.
 
 Reading the keyboard needs the bus: call `Model1.begin()` and `Model1.activateTestSignal()` first. The keyboard is read through memory: row `n` of the matrix at address `0x3800 + (1 << n)`, and all rows at once at 0x38FF.
 

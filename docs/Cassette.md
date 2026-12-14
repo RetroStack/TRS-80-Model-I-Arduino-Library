@@ -39,7 +39,7 @@ The `Cassette` class provides control over the TRS-80 Model I cassette interface
 Cassette();
 ```
 
-Creates a Cassette instance. The constructor touches no hardware, so a `Cassette` can be a global object: `Cassette cassette;`, which is the object the samples on this page use. An object takes 4 bytes of SRAM.
+Creates a Cassette instance. The constructor touches no hardware, so a `Cassette` can be a global object: `Cassette cassette;`, which is the object the samples on this page use. An object takes 4 bytes of SRAM, as the compiler counts them.
 
 Every method that reads or writes the port needs the bus: call `Model1.begin()` and `Model1.activateTestSignal()` first.
 

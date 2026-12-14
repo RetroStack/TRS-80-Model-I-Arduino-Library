@@ -240,7 +240,7 @@ The file is plain text with CR LF line endings. Nothing limits its size, and the
 
 ## Notes
 
-- **Size.** An `SDCardLogger` object takes 106 bytes of SRAM: 32 for the path, 64 for the printed text it holds back and 10 for the rest. It allocates nothing on the heap. The SD library needs memory of its own on top, a block buffer of 512 bytes among it.
+- **Size.** An `SDCardLogger` object takes 106 bytes of SRAM, as the compiler counts them: 32 for the path, 64 for the printed text it holds back and 10 for the rest. It allocates nothing on the heap. The SD library needs memory of its own on top, a block buffer of 512 bytes among it.
 - **Stack.** A line is formatted into a buffer of 255 bytes on the stack, and the open, write and close of the SD library run below that.
 - **Time.** A line is an open, a write and a close of the file. How long that takes depends on the card and has not been measured for this library; it is far more than a line on `Serial`. Do not log to the card from code that is timed, and not while the bus of the Model I is held without memory refresh.
 - **Dumps to the same card.** `Model1.dumpMemoryToSD()` and the ROM dumps mount the card again before they write. The logger keeps no file open between two lines, so it carries on afterwards.

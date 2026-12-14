@@ -638,6 +638,14 @@ date and title.
   viewer, `TextPageIndex`, whose sizes their pages quoted with nothing to
   measure them again; `extras/sizes/README.md` lists them with the others
   (5, 7, 106, 23, 17, 10, 19, 2, 4 and 145 bytes, each as its page says).
+- **Checkers:** `doc-check.py` compares the object sizes that 23 pages of
+  `docs/` quote "as the compiler counts them" with the Objects table of
+  `extras/sizes/README.md`, and reports a page that quotes such a size
+  without being in its list, so a new measurement names every page that
+  still gives the old one. The nine pages of the loggers and the bus
+  classes say "as the compiler counts them" too now. The comment of
+  `Sizes.ino` showed `SizeIs<45, 2>` for `ContentScreen`, which is 46 bytes
+  since 2.4.0; it names no size now.
 
 ### Changed
 

@@ -354,6 +354,7 @@ void BadMenuScreen::loop() {
 - Include complete API reference, usage examples, and implementation notes
 - Cross-reference related classes and concepts
 - One H1, then a "Table of Contents" that lists every H2 in page order, and "See Also" as the last H2; ASCII only. `python3 extras/tools/doc-check.py --toc docs/Page.md` prints the table of contents of a page, and `doc-check.py` checks these rules and every relative link of `docs/`
+- The size of an object is quoted "as the compiler counts them", with the number of the Objects table of `extras/sizes/README.md`; `doc-check.py` compares the two and names a page that quotes a size it does not know
 
 ### Example Documentation
 

@@ -18,7 +18,11 @@ character that is not a letter, a digit, a space, a hyphen or an underscore drop
 hyphens; a second heading with the same anchor gets -1, the third -2. Headings inside code fences do
 not count. link_problems() is this rule for every checker: the docs check, --links and readme-check.py.
 A page is also checked for: one H1, a "Table of Contents" that lists every H2 in page order,
-"See Also" as the last H2, and non-ASCII characters. ALLOWED lists the problems a page has on purpose,
+"See Also" as the last H2, and non-ASCII characters. When the tree holds extras/sizes/README.md, a
+page that quotes the size of an object "as the compiler counts" it is checked against the Objects
+table there: OBJECT_SIZES names the classes each such page quotes, and a line of the page that holds
+those words has to give the table's number of each; a page with such a line and no entry is reported
+as well. Other numbers on those lines are left alone. ALLOWED lists the problems a page has on purpose,
 each with its reason: they are printed as allowed and do not count, and an entry that is no longer
 found is reported. An entry is keyed by the page's path from the tree, the folder that holds the docs
 folder. The last line ends with "findings:" and the number of problems that are not allowed.
@@ -59,6 +63,36 @@ PROBLEM_TEXT = {
     'anchor': 'no such anchor',
     'relative': 'a relative link, which leads nowhere in an issue or a pull request; link the file on GitHub',
 }
+
+# The pages that quote the size of an object, each with the classes it quotes, named as in the Objects
+# table of extras/sizes/README.md: a line of the page that holds SIZE_QUOTE gives each one's number
+OBJECT_SIZES = {
+    'Screen.md': ('Screen',),
+    'ContentScreen.md': ('ContentScreen',),
+    'MenuScreen.md': ('MenuScreen',),
+    'ButtonScreen.md': ('ButtonScreen',),
+    'ConsoleScreen.md': ('ConsoleScreen',),
+    'LoggerScreen.md': ('LoggerScreen',),
+    'FileBrowser.md': ('FileBrowser',),
+    'TextFileViewer.md': ('TextFileViewer', 'TextPageIndex'),
+    'BinaryFileViewer.md': ('BinaryFileViewer',),
+    'M1Shield.md': ('M1ShieldClass',),
+    'RenderManager.md': ('RenderManager',),
+    'RenderTarget.md': ('RenderManager',),
+    'DisplayRenderTarget.md': ('DisplayRenderTarget',),
+    'DisplayProvider.md': ('Display_ST7789_320x240', 'Display_SH1106', 'Display_SSD1306'),
+    'ILogger.md': ('ILogger',),
+    'SerialLogger.md': ('SerialLogger',),
+    'SDCardLogger.md': ('SDCardLogger',),
+    'CompositeLogger.md': ('CompositeLogger',),
+    'Video.md': ('Video',),
+    'Keyboard.md': ('Keyboard',),
+    'KeyboardChangeIterator.md': ('KeyboardChangeIterator',),
+    'ROM.md': ('ROM',),
+    'Cassette.md': ('Cassette',),
+}
+SIZE_QUOTE = 'as the compiler counts'
+SIZE_ROW = re.compile(r'^\|\s*`(\w+)`\s*\|\s*(\d+)\s*\|\s*$')
 
 # Problems a page has on purpose: (path from the tree, problem as printed) -> the reason
 ALLOWED = {
@@ -172,6 +206,43 @@ def link_problems(path, tree=None, found=None, outside=False):
     return out
 
 
+def object_sizes(tree):
+    """{class: bytes as text} of the Objects table of extras/sizes/README.md in the tree, or None when the
+    tree has no such file."""
+    path = os.path.join(tree, 'extras', 'sizes', 'README.md')
+    if not os.path.isfile(path):
+        return None
+    sizes, section = {}, None
+    with open(path, encoding='utf-8') as f:
+        for line in f:
+            heading = HEADING.match(line)
+            if heading:
+                section = heading.group(2)
+                continue
+            row = SIZE_ROW.match(line) if section == 'Objects' else None
+            if row:
+                sizes[row.group(1)] = row.group(2)
+    return sizes
+
+
+def size_problems(page, path, sizes):
+    """The problems of a page's quoted object sizes against the table: each class OBJECT_SIZES maps the
+    page to has its number, as a whole number, on a line that holds SIZE_QUOTE; a page with such a line
+    and no entry is reported, so that a new quote joins the check."""
+    with open(path, encoding='utf-8') as f:
+        quotes = [line for line in f if SIZE_QUOTE in line]
+    if page not in OBJECT_SIZES:
+        return ['quotes an object size ("%s") but has no entry in OBJECT_SIZES of this script' % SIZE_QUOTE] if quotes else []
+    out = []
+    for name in OBJECT_SIZES[page]:
+        if name not in sizes:
+            out.append('OBJECT_SIZES names %s, which the Objects table of extras/sizes/README.md does not list' % name)
+        elif not any(re.search(r'(?<![\w,.])%s(?![\w]|[,.]\d)' % sizes[name], line) for line in quotes):
+            out.append('%s is %s bytes in the Objects table of extras/sizes/README.md; no line with "%s" says so'
+                       % (name, sizes[name], SIZE_QUOTE))
+    return out
+
+
 def toc(path, with_h3):
     for level, text, anchor, _ in headings(path):
         if text == 'Table of Contents' or level == 1 or level > (3 if with_h3 else 2):
@@ -182,6 +253,7 @@ def toc(path, with_h3):
 
 def check(docs, pages):
     broken = 0
+    sizes = object_sizes(os.path.dirname(os.path.abspath(docs)))
     for page in pages:
         path = os.path.join(docs, page)
         if not os.path.isfile(path):
@@ -232,6 +304,8 @@ def check(docs, pages):
             for number, line in enumerate(f, 1):
                 if any(ord(c) > 126 or (ord(c) < 32 and c not in '\n\t') for c in line):
                     problems.append('line %d: non-ASCII character' % number)
+        if sizes is not None:
+            problems += size_problems(page, path, sizes)
 
         allowed = [p for p in problems if (key, p) in ALLOWED]
         problems = [p for p in problems if (key, p) not in ALLOWED]
