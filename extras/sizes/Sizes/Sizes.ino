@@ -1,5 +1,6 @@
 /*
- * Sizes - a probe that makes the compiler print the size of the larger objects of the library
+ * Sizes - a probe that makes the compiler print the size of the larger objects of the library, of the
+ * loggers and of the bus classes, whose sizes the pages of docs/ quote
  *
  * This sketch does not compile, on purpose. Each line below names an incomplete template with the size of
  * one class in it, so that the compiler stops with one error per class, which reads like
@@ -27,6 +28,17 @@
 #include <FileBrowser.h>
 #include <TextFileViewer.h>
 #include <BinaryFileViewer.h>
+#include <ILogger.h>
+#include <SerialLogger.h>
+#include <SDCardLogger.h>
+#include <CompositeLogger.h>
+#include <Video.h>
+// After a header of this library: Arduino's own Keyboard library has a Keyboard.h too
+#include <Keyboard.h>
+#include <KeyboardChangeIterator.h>
+#include <ROM.h>
+#include <Cassette.h>
+#include <utils.h>
 
 // Declared and never defined: an object of it cannot be made, and the error names N
 template <unsigned N, unsigned Tag>
@@ -47,6 +59,16 @@ SizeIs<sizeof(DisplayRenderTarget), 12> a12;
 SizeIs<sizeof(Display_ST7789_320x240), 13> a13;
 SizeIs<sizeof(Display_SH1106), 14> a14;
 SizeIs<sizeof(Display_SSD1306), 15> a15;
+SizeIs<sizeof(ILogger), 16> a16;
+SizeIs<sizeof(SerialLogger), 17> a17;
+SizeIs<sizeof(SDCardLogger), 18> a18;
+SizeIs<sizeof(CompositeLogger), 19> a19;
+SizeIs<sizeof(Video), 20> a20;
+SizeIs<sizeof(Keyboard), 21> a21;
+SizeIs<sizeof(KeyboardChangeIterator), 22> a22;
+SizeIs<sizeof(ROM), 23> a23;
+SizeIs<sizeof(Cassette), 24> a24;
+SizeIs<sizeof(TextPageIndex), 25> a25;
 
 void setup()
 {

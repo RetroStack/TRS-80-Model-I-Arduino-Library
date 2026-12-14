@@ -632,6 +632,12 @@ date and title.
   of `docs/Compatibility.md`. `docs/Troubleshooting.md` and the comment
   in `platformio.ini` point to the workflow and that table instead of
   repeating the core version.
+- **Sizes:** the size probe `extras/sizes/Sizes/Sizes.ino` also measures
+  `ILogger`, the three loggers, `Video`, `Keyboard`,
+  `KeyboardChangeIterator`, `ROM`, `Cassette` and the page index of a text
+  viewer, `TextPageIndex`, whose sizes their pages quoted with nothing to
+  measure them again; `extras/sizes/README.md` lists them with the others
+  (5, 7, 106, 23, 17, 10, 19, 2, 4 and 145 bytes, each as its page says).
 
 ### Changed
 
