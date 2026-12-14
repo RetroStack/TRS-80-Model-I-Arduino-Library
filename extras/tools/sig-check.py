@@ -19,6 +19,8 @@ What counts as a quoted signature
     here as a whole, and no CI step compiles it either; --list says which blocks were skipped and why. So
     keep samples out of a block of declarations: one call in it hides its signatures from this check.
   - Every heading of level 2 to 6 whose text is one code span with a parameter list: ### `bool open()`.
+  Pages and headers are split into statements by the scanner of index-check.py, which this script loads
+  from its own folder, so both checkers read a declaration alike.
 
 When a quoted signature matches
   It matches when the header declares it textually, whitespace aside. Before the two are compared, these
@@ -38,12 +40,18 @@ Which names a page has to mention
   whole word, anywhere. ALLOWED lists the names a page leaves out on purpose, each with its reason: they
   are printed as allowed and do not count, and an entry that is no longer needed is reported.
 """
+import importlib.util
 import os
 import re
 import sys
 
-# The working tree this script is part of: extras/tools/ is two folders below its root
-REPOSITORY = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+# index-check.py, loaded by its path for its C++ scanner; no byte code is written beside it
+sys.dont_write_bytecode = True
+_spec = importlib.util.spec_from_file_location('index_check', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'index-check.py'))
+index_check = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(index_check)
+
+REPOSITORY = index_check.REPOSITORY
 
 # Headers whose declarations a page may quote besides the header of its class
 PAGE_HEADERS = {
@@ -68,11 +76,9 @@ ALLOWED = {
     ('SDCardLogger.md', '_logFormatted'): 'the protected hook of ILogger, described on ILogger.md',
 }
 
-IDENT = r'[A-Za-z_][A-Za-z0-9_]*'
-ACCESS = re.compile(r'^\s*(public|protected|private)\s*:(?!:)')
-TYPE_HEAD = re.compile(r'\b(enum|struct|class|union|namespace)\b')
-ATTRIBUTE = re.compile(r'__attribute__\s*\(\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)\)')
-TEMPLATE = re.compile(r'\s*template\s*<(?:[^<>]|<[^<>]*>)*>\s*')
+# The scanner is index-check.py's, so that both checkers read a declaration alike
+IDENT, ACCESS, ATTRIBUTE, TEMPLATE = index_check.IDENT, index_check.ACCESS, index_check.ATTRIBUTE, index_check.TEMPLATE
+first_top, split_top = index_check.first_top, index_check.split_top
 FUNCTION_BODY = re.compile(r'\)\s*(?:const\s*)?(?:noexcept\s*)?(?:override\s*)?(?:final\s*)?\{')
 CLASS_DEFINITION = re.compile(r'\bclass\s+' + IDENT + r'[^;{()]*\{')
 FENCE = re.compile(r'^\s*(```|~~~)\s*([A-Za-z+]*)')
@@ -107,103 +113,20 @@ def strip_comments(text):
     return '\n'.join('' if line.lstrip().startswith('#') else line for line in lines)
 
 
-def skip_string(text, i):
-    quote = text[i]
-    j = i + 1
-    while j < len(text) and text[j] != quote:
-        j += 2 if text[j] == '\\' else 1
-    return j + 1
-
-
-def match_brace(text, i):
-    depth = 0
-    j = i
-    while j < len(text):
-        c = text[j]
-        if c == '"' or c == "'":
-            j = skip_string(text, j)
-            continue
-        if c == '{':
-            depth += 1
-        elif c == '}':
-            depth -= 1
-            if depth == 0:
-                return j
-        j += 1
-    return len(text) - 1
-
-
 def statements(text):
-    """[(kind, head, body, offset of head, offset of body)] of one scope.
-
-    kind is 'plain' for a statement that ends in ';', 'function' for a function with a body (head is what
-    stands before the body) and 'type' for an enum, struct, class, union or namespace with a body."""
-    out = []
-    i, n, start, paren = 0, len(text), 0, 0
-    while i < n:
-        c = text[i]
-        if c == '"' or c == "'":
-            i = skip_string(text, i)
-            continue
-        if c == '(':
-            paren += 1
-        elif c == ')':
-            paren -= 1
-        elif c == '{' and paren == 0:
-            j = match_brace(text, i)
-            head = text[start:i]
-            if '(' not in ATTRIBUTE.sub('', head) and TYPE_HEAD.search(head):
-                end = text.find(';', j)
-                end = n if end < 0 else end
-                if re.search(r'\bnamespace\b', head):
-                    end = j
-                out.append(('type', head, text[i + 1:j], start, i + 1))
-                i = start = end + 1
-                continue
-            if head.rstrip().endswith('=') or '(' not in ATTRIBUTE.sub('', head):
-                i = j + 1  # A braced initializer: the statement goes on to its ';'
-                continue
-            out.append(('function', head, text[i + 1:j], start, i + 1))
-            i = start = j + 1
-            continue
-        elif c == ';' and paren == 0:
-            out.append(('plain', text[start:i], '', start, i))
-            start = i + 1
-        i += 1
-    tail = text[start:]
-    if tail.strip():
-        out.append(('plain', tail, '', start, n))
+    """[(kind, head, body, offset of head, offset of body)] of one scope, as index-check.py's statements()
+    gives them; a last statement without its ';' (a heading, the end of a block) is one as well."""
+    out = index_check.statements(text)
+    start = out[-1][5] + 1 if out else 0
+    out = [statement[:5] for statement in out]
+    if text[start:].strip():
+        out.append(('plain', text[start:], '', start, len(text)))
     return out
 
 
 def canonical(statement):
     """(core, flags): the statement without whitespace and without what a page may leave out."""
-    s = ATTRIBUTE.sub('', statement).strip().rstrip(';').strip()
-    flags = set()
-    changed = True
-    while changed:
-        changed = False
-        m = re.search(r'=\s*(0|delete|default)\s*$', s)
-        if m and '(' in s:
-            flags.add('= ' + m.group(1))
-            s = s[:m.start()].rstrip()
-            changed = True
-        m = re.search(r'\boverride\s*$', s)
-        if m:
-            flags.add('override')
-            s = s[:m.start()].rstrip()
-            changed = True
-    m = TEMPLATE.match(s)
-    if m:
-        flags.add('template')
-        s = s[m.end():]
-    paren = s.find('(')
-    head, rest = (s, '') if paren < 0 else (s[:paren], s[paren:])
-    for word in ('virtual', 'inline'):
-        if re.search(r'\b' + word + r'\b', head):
-            flags.add(word)
-            head = re.sub(r'\b' + word + r'\b', ' ', head)
-    return re.sub(r'\s+', '', head + rest), flags
+    return index_check.canonical(statement, drop_delete=True)
 
 
 def without_initializers(head):
@@ -242,25 +165,6 @@ def name_of(statement):
     head = re.split(r'=|\[|\{', s)[0]
     m = re.search(r'(' + IDENT + r')\s*$', head)
     return m.group(1) if m else None
-
-
-def first_top(s, char):
-    """Index of the first such character outside of brackets and strings, or -1."""
-    depth = 0
-    i = 0
-    while i < len(s):
-        c = s[i]
-        if c == '"' or c == "'":
-            i = skip_string(s, i)
-            continue
-        if c == char and depth == 0:
-            return i
-        if c in '([{':
-            depth += 1
-        elif c in ')]}':
-            depth -= 1
-        i += 1
-    return -1
 
 
 def kind_of(statement):
@@ -338,10 +242,12 @@ class Header:
                 head = without_initializers(head)
                 self._add(head, base + head_at, shown, name_of(head))
             else:
-                m = re.search(r'\b(enum|struct|class|union|namespace)\b(?:\s+class)?\s*(' + IDENT + r')?', head)
+                bare = TEMPLATE.sub(' ', ATTRIBUTE.sub('', head), count=1)
+                m = re.search(r'\b(enum|struct|class|union|namespace)\b(?:\s+class)?\s*(' + IDENT + r')?', bare)
                 keyword, name = m.group(1), m.group(2)
                 whole = head + '{' + body + '}'
-                self._add(whole, base + head_at, shown, name, True)
+                # A namespace's name is not one a page has to mention: index-check.py indexes none
+                self._add(whole, base + head_at, shown, None if keyword == 'namespace' else name, True)
                 if keyword == 'enum':
                     for part in split_top(body, ','):
                         enumerator = re.match(r'\s*(' + IDENT + r')', part[0])
@@ -355,26 +261,6 @@ class Header:
                     self._scope(body, base + body_at, shown, 'private' if keyword == 'class' else 'public', name)
                 else:
                     self._scope(body, base + body_at, shown, 'public', class_name)
-
-
-def split_top(text, separator):
-    """[(part, offset)] of a text split at a separator outside of brackets and strings."""
-    out, depth, start, i = [], 0, 0, 0
-    while i < len(text):
-        c = text[i]
-        if c == '"' or c == "'":
-            i = skip_string(text, i)
-            continue
-        if c in '({[':
-            depth += 1
-        elif c in ')}]':
-            depth -= 1
-        elif c == separator and depth == 0:
-            out.append((text[start:i], start))
-            start = i + 1
-        i += 1
-    out.append((text[start:], start))
-    return out
 
 
 def quoted(page_path):

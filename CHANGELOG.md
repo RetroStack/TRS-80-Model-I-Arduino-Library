@@ -499,6 +499,17 @@ date and title.
   sketches expect, and `ComprehensiveFileBrowser` names it on Serial.
   `ComprehensiveTextFileViewer` takes 208 bytes more flash,
   `ComprehensiveFileBrowser` 370 more.
+- **Checkers:** `index-check.py` dropped a member with a braced
+  initializer, such as `uint8_t x{5};`, and took a function template with
+  a default template argument, such as `template <typename U = int> T
+  f(U u);`, for a data member named after the parameter, so neither index
+  was asked for it. `sig-check.py` kept a copy of the C++ scanner of
+  `index-check.py` that had drifted from it, and read a
+  `template <int N = sizeof(int)> struct` as a function; it now loads the
+  scanner of `index-check.py`, so both read a declaration alike, and no
+  longer asks a page to mention the name of a namespace, which
+  `index-check.py` does not index either. Neither form is in `src/`
+  today: both report what they reported before on the library.
 
 ### Added
 

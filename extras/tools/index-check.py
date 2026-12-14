@@ -50,7 +50,8 @@ Report B, Code-Structure.md
   them that the header does not have. Everything else has to be as in the header: static, explicit,
   constexpr, const, the return type, the parameter names and the default arguments. The body of an
   inline function, the initializers of a constructor and the closing ";" are not part of a signature.
-  This is the rule sig-check.py applies to the pages of docs/.
+  sig-check.py loads this script's scanner (statements(), canonical() and their helpers) and applies
+  the same rule to the pages of docs/, so a fix to the scanner serves both checkers.
 
 The exit status is 0 only when both reports are empty. ALLOWED below lists what is left out of the
 reports on purpose, each with its reason; these are printed under "allowed" and do not count.
@@ -93,15 +94,17 @@ NEEDS_MENTION = ('enumerator', 'field')
 NEEDS_SECTION_MENTION = ('class',)
 
 
-def canonical(text):
+def canonical(text, drop_delete=False):
     """(core, flags) of a declaration or of a quoted one: the text without whitespace and without the
-    words an entry may leave out, and which of these words it has."""
+    words an entry may leave out, and which of these words it has. With drop_delete, "= delete" is
+    taken off as well, as sig-check.py does; here a deleted function is never a declaration."""
     s = ATTRIBUTE.sub(' ', text).strip().rstrip(';').strip()
     flags = set()
+    ending = r'=\s*(0|delete|default)\s*$' if drop_delete else r'=\s*(0|default)\s*$'
     changed = True
     while changed:
         changed = False
-        m = re.search(r'=\s*(0|default)\s*$', s)
+        m = re.search(ending, s)
         if m and '(' in s:
             flags.add('= ' + m.group(1))
             s = s[:m.start()].rstrip()
@@ -188,6 +191,69 @@ def split_top(text, separator=','):
         i += 1
     out.append((text[start:], start))
     return out
+
+
+def statements(text):
+    """[(kind, head, body, offset of head, offset of body, offset of the end)] of one scope.
+
+    kind is 'plain' for a statement that ends in ';', 'function' for a function with a body and
+    'type' for an enum, struct, class, union or namespace with a body. Whether a braced head is a
+    type or a function is decided without its template <...>, whose defaults may hold '(' or '='."""
+    out = []
+    i, n, start, paren = 0, len(text), 0, 0
+    while i < n:
+        c = text[i]
+        if c == '"' or c == "'":
+            i = skip_string(text, i)
+            continue
+        if c == '(':
+            paren += 1
+        elif c == ')':
+            paren -= 1
+        elif c == '{' and paren == 0:
+            j = match_bracket(text, i)
+            head = text[start:i]
+            bare = TEMPLATE.sub(' ', ATTRIBUTE.sub('', head))
+            if '(' not in bare and TYPE_HEAD.search(bare):
+                end = text.find(';', j)
+                end = n - 1 if end < 0 else end
+                if re.search(r'\bnamespace\b', bare):
+                    end = j
+                out.append(('type', head, text[i + 1:j], start, i + 1, end))
+                i = start = end + 1
+                continue
+            if head.rstrip().endswith('=') or '(' not in bare:
+                i = j + 1  # A braced initializer: the statement goes on to its ';'
+                continue
+            out.append(('function', head, text[i + 1:j], start, i + 1, j))
+            i = start = j + 1
+            continue
+        elif c == ';' and paren == 0:
+            out.append(('plain', text[start:i], '', start, i, i))
+            start = i + 1
+        i += 1
+    return out
+
+
+def without_braced_initializer(declarator):
+    """A declarator without its trailing braced initializer: 'uint8_t x{5}' -> 'uint8_t x'."""
+    depth, last = 0, -1
+    i = 0
+    while i < len(declarator):
+        c = declarator[i]
+        if c == '"' or c == "'":
+            i = skip_string(declarator, i)
+            continue
+        if c == '{' and depth == 0:
+            last = i
+        if c in '([{':
+            depth += 1
+        elif c in ')]}':
+            depth -= 1
+        i += 1
+    if last < 0 or declarator[match_bracket(declarator, last) + 1:].strip():
+        return declarator
+    return declarator[:last].rstrip()
 
 
 class Declaration:
@@ -360,46 +426,6 @@ class Header:
         self.declarations.append(declaration)
         return declaration
 
-    def _statements(self, text):
-        """[(kind, head, body, offset of head, offset of body, offset of the end)] of one scope.
-
-        kind is 'plain' for a statement that ends in ';', 'function' for a function with a body and
-        'type' for an enum, struct, class, union or namespace with a body."""
-        out = []
-        i, n, start, paren = 0, len(text), 0, 0
-        while i < n:
-            c = text[i]
-            if c == '"' or c == "'":
-                i = skip_string(text, i)
-                continue
-            if c == '(':
-                paren += 1
-            elif c == ')':
-                paren -= 1
-            elif c == '{' and paren == 0:
-                j = match_bracket(text, i)
-                head = text[start:i]
-                bare = TEMPLATE.sub(' ', ATTRIBUTE.sub('', head))
-                if '(' not in bare and TYPE_HEAD.search(bare):
-                    end = text.find(';', j)
-                    end = n - 1 if end < 0 else end
-                    if re.search(r'\bnamespace\b', bare):
-                        end = j
-                    out.append(('type', head, text[i + 1:j], start, i + 1, end))
-                    i = start = end + 1
-                    continue
-                if head.rstrip().endswith('=') or '(' not in bare:
-                    i = j + 1  # A braced initializer: the statement goes on to its ';'
-                    continue
-                out.append(('function', head, text[i + 1:j], start, i + 1, j))
-                i = start = j + 1
-                continue
-            elif c == ';' and paren == 0:
-                out.append(('plain', text[start:i], '', start, i, i))
-                start = i + 1
-            i += 1
-        return out
-
     def _scope(self, text, base, access, scope, scope_kind):
         own = 'private' if scope_kind == 'class' else 'public'
         outer = access
@@ -408,7 +434,7 @@ class Header:
             order = ('public', 'protected', 'private')
             return order[max(order.index(outer), order.index(own))]
 
-        for kind, head, body, head_at, body_at, end in self._statements(text):
+        for kind, head, body, head_at, body_at, end in statements(text):
             while True:
                 m = ACCESS.match(head)
                 if not m:
@@ -472,8 +498,10 @@ class Header:
             return
         if re.search(r'\boperator\b', bare):
             return
-        paren = first_top(s, '(')
-        equals = first_top(s, '=')
+        # Searched behind the template <...>, so that a default template argument is no initializer
+        behind = template.end() if template else 0
+        paren = first_top(s, '(', behind)
+        equals = first_top(s, '=', behind)
         before = s[:paren] if paren >= 0 else ''
         if paren >= 0 and (equals < 0 or paren < equals) and re.search(IDENT + r'\s*$', before):
             close = match_bracket(s, paren, '(', ')')
@@ -492,8 +520,8 @@ class Header:
                 kind = 'method' if scope else 'function'
             self._add(at, head_end, end, scope, access, kind, name, s[:close + 1] + tail.rstrip())
             return
-        # A variable: a constant, a global instance or a data member
-        declarator = s if equals < 0 else s[:equals]
+        # A variable: a constant, a global instance or a data member, its initializer "= value" or "{value}"
+        declarator = without_braced_initializer(s if equals < 0 else s[:equals])
         pointer = re.search(r'\(\s*\*\s*(' + IDENT + r')\s*\)', declarator)
         plain = re.sub(r'\bPROGMEM\b', ' ', re.sub(r'\[[^\]]*\]', ' ', declarator))
         m = pointer or re.search(r'(' + IDENT + r')\s*$', plain.split(':')[0] if scope and ':' in plain and '::' not in plain else plain)
