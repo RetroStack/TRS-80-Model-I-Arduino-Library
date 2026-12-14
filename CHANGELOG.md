@@ -1043,6 +1043,19 @@ date and title.
   of the Model I is taken from that marking, not by counting contacts.
   The README, `docs/README.md` and the Model I section of Troubleshooting
   point to it.
+- **Troubleshooting messages:** the Model I section quotes the three
+  refusals of `activateTestSignal()` after `begin()` that it lacked, each
+  with its cure: `TEST* does not read low after 5 us`, which a Model1
+  example can meet besides the SYS_RES* refusal, a WAIT* held by the
+  sketch, and TEST* set through `Model1LowLevel` alone; it says where the
+  examples' `The bus was not taken; attach a logger to see why` line
+  leads, and that `begin()`'s `read low on the pull-up` warning is
+  expected where it runs before the Model I is on. The `begin()` failure
+  lines no longer list `it is registered already`, which only
+  `addDisplay()` logs. The screen tables gain the `No items` of an empty
+  menu, tell the text viewer's `File is empty` message from the hex
+  viewer's note, which logs nothing, and lead `Cannot open file` and
+  `Cannot open folder` to the 8.3 short name of a long one.
 
 ## 2.4.1 - 12 December 2026 - Open Items of the Fourth Sweep
 

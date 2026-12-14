@@ -133,7 +133,7 @@ On the screen SELECT, or the press of the joystick, switches auto-paging, and a 
 
 ## What the Screen Shows
 
-The header shows the title. The content area shows the lines of the page in the text color on the background color, and in its last row the status line. A file without lines shows a note in place of the text.
+The header shows the title. The content area shows the lines of the page in the text color on the background color, and in its last row the status line. A file without lines shows "File is empty" in place of the text, as a message, with the warning and the debug line that [Read Errors](#read-errors) describes.
 
 ### Status Line
 
