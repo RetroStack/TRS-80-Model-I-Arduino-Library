@@ -87,7 +87,7 @@ The library reports what goes wrong, a card that cannot be read or a pin that is
 
 ## Controls
 
-The screens of the library name their controls as hints in the footer: a key in brackets and what it does. `[M]` is MENU, `[S]` is SELECT, `[^v]` is UP and DOWN, `[<>]` is LEFT and RIGHT. A footer shows only the hints that do something at that moment.
+The screens of the library name their controls as hints in the footer: a key in brackets and what it does. `[M]` is MENU, `[S]` is SELECT, `[^v]` is UP and DOWN, `[<>]` is LEFT and RIGHT. A footer shows only the hints that do something at that moment. A small display has no footer, except the bar of a `ButtonScreen`: there the hints show only under a message, such as an error, an empty top folder in the browser or an empty file in the hex viewer, and the prompt of a full console page takes the bottom of the content area.
 
 | Screen | Controls |
 | --- | --- |

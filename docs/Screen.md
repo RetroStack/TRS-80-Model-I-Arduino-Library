@@ -74,7 +74,7 @@ void showSplash() {
 }
 ```
 
-Create a screen with `new (std::nothrow)` at the place where it is handed to `M1Shield`, never as a global object and never in the initializer of a global pointer. Both run before `setup()`, when `M1Shield` has neither a display nor a logger, and `M1Shield` deletes every screen it is given. One that does not lie on the heap, a global or a local object, is taken with an error in the log and never deleted, which a global one survives; a local one of `setup()` is gone once `setup()` returns ([M1Shield](M1Shield.md#bool-setscreenscreen-screen)). `new (std::nothrow)` returns `nullptr` when there is no memory for the screen, and `setScreen()` refuses a `nullptr` with `false`.
+Create a screen with `new (std::nothrow)` at the place where it is handed to `M1Shield`, never as a global object and never in the initializer of a global pointer. Both run before `setup()`, when `M1Shield` has neither a display nor a logger, and `M1Shield` deletes each screen it is given once the next one takes over. One that does not lie on the heap, a global or a local object, is taken with an error in the log and never deleted, which a global one survives; a local one of `setup()` is gone once `setup()` returns ([M1Shield](M1Shield.md#bool-setscreenscreen-screen)). `new (std::nothrow)` returns `nullptr` when there is no memory for the screen, and `setScreen()` refuses a `nullptr` with `false`.
 
 ## Lifecycle
 
@@ -365,7 +365,7 @@ public:
 
 Rules that follow from the ownership:
 
-- **Return only a screen that was just created with `new`.** `M1Shield` deletes every screen it is given. A pointer to a global or a local object must not be returned.
+- **Return only a screen that was just created with `new`.** `M1Shield` deletes the screen it is given once the next one takes over. A pointer to a global or a local object must not be returned: it is taken with an error in the log and never deleted, and a local object is gone once its function has returned ([M1Shield](M1Shield.md#bool-setscreenscreen-screen)).
 - **There is no way back to a screen that was left.** It has been deleted. To go back, create it again: `return new (std::nothrow) MainMenu();`. The screens derived from `ContentScreen` take a function that does this, see [Back Navigation](ContentScreen.md#back-navigation).
 - **`M1Shield.setScreen()` from inside a screen is deferred.** Called from `actionTaken()`, `loop()`, `open()` or `close()`, or from the destructor of a screen that `M1Shield` deletes, it returns `true` at once and the switch happens when `M1Shield`'s call into the screen has returned. The screen is whole until then and can go on using its members. Of several requests the last one wins, a screen returned from `actionTaken()` included; the others are deleted without having been opened, each with an info line in the log that names it and the screen asked for after it.
 - **A screen that fails to open stays.** See [`open()`](#virtual-bool-open).

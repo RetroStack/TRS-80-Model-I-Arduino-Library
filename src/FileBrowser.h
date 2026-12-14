@@ -61,7 +61,7 @@ private:
 
     // Directory operations
     bool _showDirectory(bool remount, String *previousDirectory = nullptr, const char *select = nullptr, bool selectTarget = false); // List the current directory, or show why it cannot be listed; a caller that moved there passes the directory it came from, which becomes the current one again when the new one cannot be listed. The entry of the name select is selected, or else with selectTarget the file the browser was given
-    bool _settleRoot();                                                                     // Let the card decide whether the root names the folder to stay in or a file in it; false, root untouched, when it cannot
+    bool _settleRoot();                                                                     // Let the card decide whether the root names the folder to stay in or a file in it; false when it cannot: the root untouched where the card cannot open the path, emptied where the folder of a file could not be copied
     uint16_t _scanDirectory(File &dir, bool keep);                                          // Go once through the listing of the current directory, whose folder on the card is open: count the entries it has a place for and, if asked to, keep them in _files
     bool _keepEntry(const char *name, bool isDirectory, uint32_t size);                     // Add an entry to _files; false, and the listing incomplete, when there is no room for it or no memory for its name
     bool _hasEntryAbove() const;                                                            // Whether the listing of the current directory starts with the entry for the folder above

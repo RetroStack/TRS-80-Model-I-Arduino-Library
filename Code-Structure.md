@@ -471,7 +471,7 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `MenuScreen()` // Constructor with default menu state; the footer shows control hints unless button labels are set
 - `~MenuScreen() override` // Destructor with dynamic memory cleanup
 - `void loop() override` // Main loop processing for menu screen updates
-- `Screen* actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY)` // Handle user input for menu navigation (up/down/select/back)
+- `Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override` // Handle user input for menu navigation (up/down/select/back)
 - `void setMenuItems(const char* const* menuItems, uint8_t menuItemCount)` // Set menu items from C-string array with deep copy
 - `void setMenuItems(const String* menuItems, uint8_t menuItemCount)` // Set menu items from String array with deep copy
 - `void setMenuItemsF(const __FlashStringHelper* const* menuItems, uint8_t menuItemCount)` // Set menu items from FlashString array with deep copy
@@ -494,7 +494,7 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `~ButtonScreen() override` // Destructor - ContentScreen handles button items cleanup
 - `bool open()` // Open with a button selected: one selected beforehand if it is enabled, otherwise the next enabled one
 - `void loop() override` // Main loop processing for horizontal button screen updates
-- `Screen* actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY)` // Handle user input for horizontal navigation (left/right/select/back)
+- `Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override` // Handle user input for horizontal navigation (left/right/select/back)
 - `void refreshButtons()` // Refresh the horizontal button display
 
 **Note**: The buttons are the button items of ContentScreen, set with `setButtonItems()`, `setButtonItemsF()` and `clearButtonItems()` and read back with `_getButtonItemCount()` and `_getButtonItem()`; `restoreFooterHints()` empties the bar, as a ButtonScreen has no hints.
@@ -521,7 +521,7 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `size_t print(const __FlashStringHelper* text)` // Print a text held in flash (F() macro) in parts of up to 32 characters, each one write(), where Print writes one character at a time
 - `size_t println(const __FlashStringHelper* text)` // Print a text held in flash (F() macro) and a line end the same way, the line end in the last part where it fits
 - `void loop()` // Main loop processing for console screen updates
-- `Screen* actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY)` // Handle user input actions with standard navigation
+- `Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override` // Handle user input actions with standard navigation
 - `void cls()` // Clear screen and reset cursor to top-left
 - `void clearScreen()` // Clear the console and reset the cursor to top-left
 - `void setTextColor(uint16_t foreground)` // Set text color for subsequent output, drawn on the console background

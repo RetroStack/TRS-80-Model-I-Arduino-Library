@@ -26,7 +26,8 @@ date and title.
   wired) or where TEST* is already held when the Model I is switched on;
   `docs/TESTMod.md` says so. Every sketch that takes the bus grows by 16
   to 20 bytes of flash, one with a logger on `Model1` by 106 to 114;
-  SimpleModel1 takes 5,940. Bench check owed.
+  SimpleModel1 by 16, of which the shorter warnings under Changed take 6
+  back. Bench check owed.
 - **Examples:** `ROMDumper` waits for the Model I as the other Model1
   examples do. It read pin 17 once as it started and refused while it read
   LOW, so under the power order, with the Model I switched on after the
@@ -1082,6 +1083,19 @@ date and title.
   `docs/README.md` no longer promises real-time debugging and analysis:
   the library reads the bus lines at one moment or takes the bus, and
   nothing samples it while the Z80 runs.
+- **Pages after the sweep:** `docs/Screen.md` said that `M1Shield`
+  deletes every screen it is given, though it never deletes one that is
+  not on the heap; it now says that such a screen is taken with an error
+  and kept. `docs/ContentScreen.md`, `docs/ConsoleScreen.md` and
+  `docs/M1Shield.md` say that a dialog or a waiting console page started
+  from outside `M1Shield.loop()`, as from `setup()`, takes a button that
+  went down since the inputs were last read as a press, as a screen
+  opened there does. `examples/UI/README.md` says where a small display
+  shows hints, `Code-Structure.md` writes the `actionTaken()` of
+  `MenuScreen`, `ButtonScreen` and `ConsoleScreen` with its `override`,
+  the comment of `FileBrowser::_settleRoot()` says that a folder that
+  could not be copied leaves the root empty, and `RELEASING.md` and
+  `CONTRIBUTING.md` name the `### Docs` section of an entry.
 
 ## 2.4.1 - 12 December 2026 - Open Items of the Fourth Sweep
 
