@@ -585,6 +585,17 @@ date and title.
   `canLogAllocFailure()` or `Screen::_logAllocFailure()`. The byte
   `ILogger::_anyCreated`, which a large sketch keeps, is allowed by name.
   It runs on a local build as well; `CONTRIBUTING.md` says how.
+- **Checkers:** the link checks follow a link to a file of this
+  repository on GitHub, `.../blob/main/<path>#<anchor>`, into the working
+  copy, and `.../issues/new?template=<form>` to the issue form, so a
+  renamed heading, page or form breaks them in CI as it would a relative
+  link. `doc-check.py --links` also reads the issue forms (the Markdown
+  links of their texts and their `url:` values) and the READMEs of
+  `Shield/` and `Case/`, which the readme and docs pages send builders
+  to, and reports a relative link in the pull request template or an
+  issue form, where GitHub shows it outside the tree. The pull request
+  template's link to the draw-call trace, which led to a missing page in
+  a new pull request, links the file on GitHub now.
 
 ### Changed
 

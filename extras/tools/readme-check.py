@@ -12,8 +12,9 @@ A cpp block is an excerpt: its lines stand in a .ino, .h or .cpp file in the REA
 one after the other, each with the same indentation added (none included); an empty line of the block
 stands for an empty line of the source.
 Links, anchors and code fences follow doc-check.py, which this script loads from its own folder: a
-repeated heading's anchor gets -1, -2, a fragment is checked in a .md file only, and a fragment on a
-folder is a broken anchor.
+repeated heading's anchor gets -1, -2, a fragment is checked in a .md file only, a fragment on a
+folder is a broken anchor, and a link to a file of the repository on GitHub is checked as one into the
+tree.
 ALLOWED lists the reports a README has on purpose, each with its reason: they are printed as allowed
 and do not count, and an entry that is no longer reported is."""
 import importlib.util, os, re, sys
@@ -108,7 +109,7 @@ for rel in files:
             h1.append(line[2:].strip())
         elif line.startswith('## '):
             h2.append(line[3:].strip())
-    for kind, n, _, target in doc_check.link_problems(path):
+    for kind, n, _, target in doc_check.link_problems(path, tree):
         kind = 'BROKEN' if kind == 'file' else 'BROKEN ANCHOR'
         report(rel, kind, f'{kind} {rel}:{n} -> {target}')
     if fenced:

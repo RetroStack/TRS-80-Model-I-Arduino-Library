@@ -120,7 +120,7 @@ jobs:
       - name: Links and shape of the docs pages
         if: ${{ !cancelled() }}
         run: python3 extras/tools/doc-check.py
-      - name: Links of the root pages, .github and the extras READMEs
+      - name: Links of the root pages, .github with the issue forms, the extras READMEs and those of Shield and Case
         if: ${{ !cancelled() }}
         run: python3 extras/tools/doc-check.py --links
       - name: Links, shape and excerpts of the example READMEs, and a README and bench per sketch
