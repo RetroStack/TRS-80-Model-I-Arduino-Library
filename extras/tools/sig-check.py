@@ -20,8 +20,14 @@ What counts as a quoted signature
     here as a whole, and no CI step compiles it either; --list says which blocks were skipped and why. So
     keep samples out of a block of declarations: one call in it hides its signatures from this check.
   - Every heading of level 2 to 6 whose text is one code span with a parameter list: ### `bool open()`.
+  - Every list item that starts with a bold code span of declaration shape: - **`void begin(int x = -1)`**
+    - .... Its span has a parameter list and a type before the name, or it is a constructor or a
+    destructor of the page's class. A bold span of a bare name, - **`setTextSize()`**, is a reference to
+    a method that the page describes, not a signature, and is not compared.
   Pages and headers are split into statements by the scanner of index-check.py, which this script loads
-  from its own folder, so both checkers read a declaration alike.
+  from its own folder, so both checkers read a declaration alike. A header is read as index-check.py
+  reads it: a macro that the header defines and undefines again is a generator, and its uses are
+  expanded, so the accessors it makes (those of Model1LowLevel) are declarations and names as well.
 
 When a quoted signature matches
   It matches when the header declares it textually, whitespace aside. Before the two are compared, these
@@ -65,9 +71,6 @@ PAGE_HEADERS = {
 
 # Names of its header a page does not have to mention: (page, name) -> the reason
 ALLOWED = {
-    ('Model1LowLevel.md', 'M1LL_SIGNALS'): 'the generator of the signal accessors; the header undefines it again',
-    ('Model1LowLevel.md', 'X'): 'a parameter of M1LL_SIGNALS',
-    ('Model1LowLevel.md', 'SIG'): 'a parameter of M1LL_ACCESSORS',
     ('SerialLogger.md', '_logFormatted'): 'the protected hook of ILogger, described on ILogger.md',
     ('SDCardLogger.md', '_logFormatted'): 'the protected hook of ILogger, described on ILogger.md',
 }
@@ -79,6 +82,7 @@ FUNCTION_BODY = re.compile(r'\)\s*(?:const\s*)?(?:noexcept\s*)?(?:override\s*)?(
 CLASS_DEFINITION = re.compile(r'\bclass\s+' + IDENT + r'[^;{()]*\{')
 FENCE = re.compile(r'^\s*(```|~~~)\s*([A-Za-z+]*)')
 HEADING = re.compile(r'^(#{2,6})\s+(.*?)\s*#*\s*$')
+BULLET = re.compile(r'^\s*[-*]\s+\*\*`([^`]*\([^`]*\)[^`]*)`\*\*')
 
 
 def strip_comments(text):
@@ -201,8 +205,9 @@ class Header:
         self.declarations = {}  # core -> [(flags, line, text)]
         self.by_name = {}       # name -> [(line, text, whether it is an enum, struct or class)]
         self.names = []         # (name, line), public and protected ones in the order of the header
-        with open(path, encoding='utf-8') as f:
-            self.text = strip_comments(f.read())
+        # index-check's reading: comments and preprocessor lines blanked, the local generators expanded,
+        # every line where it was
+        self.text = index_check.Header(path).code
         self._scope(self.text, 0, True, 'public')
 
     def _line(self, offset):
@@ -259,7 +264,18 @@ class Header:
                     self._scope(body, base + body_at, shown, 'public')
 
 
-def quoted(page_path):
+def declaration_shaped(span, class_name):
+    """Whether the code span of a bold list item declares a function: a type before the name, or a
+    constructor or destructor of the class; not a bare name such as setTextSize()."""
+    s = re.sub(r'^' + TEMPLATE.pattern, '', ATTRIBUTE.sub('', span).strip())
+    paren = first_top(s, '(')
+    if paren < 0 or re.search(r'->|\.|::', s[:paren]):
+        return False
+    words = [w for w in re.split(r'[\s*&]+', s[:paren].strip()) if w]
+    return len(words) >= 2 or (len(words) == 1 and words[0].lstrip('~') == class_name)
+
+
+def quoted(page_path, class_name):
     """([(line, text, where)] of the signatures a page quotes, [(line, reason)] of the cpp blocks taken as samples, the text of the page)."""
     signatures, skipped = [], []
     with open(page_path, encoding='utf-8') as f:
@@ -309,6 +325,9 @@ def quoted(page_path):
             span = re.match(r'^`([^`]+)`$', text)
             if span and '(' in span.group(1) and ')' in span.group(1):
                 signatures.append((i + 1, span.group(1), 'heading'))
+        b = BULLET.match(lines[i])
+        if b and declaration_shaped(b.group(1), class_name):
+            signatures.append((i + 1, b.group(1), 'bullet'))
         i += 1
     return signatures, skipped, '\n'.join(lines)
 
@@ -336,7 +355,7 @@ def check(tree, spec, listing):
         headers.append(Header(path))
     own = headers[0]
 
-    signatures, skipped, text = quoted(page_path)
+    signatures, skipped, text = quoted(page_path, stem)
     problems = 0
     used = set()
 
@@ -357,7 +376,7 @@ def check(tree, spec, listing):
                 print('%s:%d: ok (%s, src/%s:%d): %s' % (shown, line, where, os.path.basename(found[0].path), found[1], flat))
             continue
         problems += 1
-        print('%s:%d: no declaration matches this %s: %s' % (shown, line, 'heading' if where == 'heading' else 'signature', flat))
+        print('%s:%d: no declaration matches this %s: %s' % (shown, line, where if where in ('heading', 'bullet') else 'signature', flat))
         whole_type = '{' in statement
         name = name_of(statement) if not whole_type else (re.search(r'\b(?:enum|struct|class|union)\b\s*(' + IDENT + r')', statement) or [None, None])[1]
         hints = 0
@@ -394,9 +413,9 @@ def check(tree, spec, listing):
         for line, reason in skipped:
             print('%s:%d: cpp block taken as a sample: %s' % (shown, line, reason))
 
-    blocks = sum(1 for s in signatures if s[2] == 'block')
-    print('%-22s %3d signatures quoted (%d in blocks, %d in headings), %d mismatched; %d cpp samples skipped; %d names of %s.h, %d not mentioned'
-          % (page, len(signatures), blocks, len(signatures) - blocks, problems, len(skipped), len(seen), stem, missing))
+    count = {where: sum(1 for s in signatures if s[2] == where) for where in ('block', 'heading', 'bullet')}
+    print('%-22s %3d signatures quoted (%d in blocks, %d in headings, %d in bullets), %d mismatched; %d cpp samples skipped; %d names of %s.h, %d not mentioned'
+          % (page, len(signatures), count['block'], count['heading'], count['bullet'], problems, len(skipped), len(seen), stem, missing))
     return problems + missing + len(unused)
 
 

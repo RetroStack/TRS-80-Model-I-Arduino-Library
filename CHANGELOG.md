@@ -610,6 +610,16 @@ date and title.
   issue form, where GitHub shows it outside the tree. The pull request
   template's link to the draw-call trace, which led to a missing page in
   a new pull request, links the file on GitHub now.
+- **Checkers:** `sig-check.py` compares the signatures that a page gives
+  as a list item, `` - **`void begin(int refreshTimer = -1)`** - ... ``,
+  with the header, as it did those of declaration blocks and headings:
+  52 on `docs/Model1.md`, where it compared 3 signatures before, 58 on
+  `docs/Model1LowLevel.md`, where it compared none, and 3 on
+  `docs/ILogger.md`. A bold span of a bare name, such as
+  `` - **`setTextSize()`** ``, stays a reference. It reads a header as
+  `index-check.py` does, with the generator of `Model1LowLevel` expanded,
+  so the page has to name all 48 signal accessors, and its three
+  allowances for the generator go. Every bullet matched its header.
 
 ### Changed
 
