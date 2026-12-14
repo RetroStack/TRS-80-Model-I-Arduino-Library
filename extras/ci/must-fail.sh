@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-# Builds three sketches that must not build against this working tree, and
+# Builds five sketches that must not build against this working tree, and
 # fails unless each build ends with the error that names its fix:
-#   a sketch that calls Model1.dumpMemoryToSD(), and one that calls
-#   M1Shield.isSDCardInserted(), without including SDCard.h, for the Mega:
-#   the link error names sketch_needs_include_SDCard_h_for_the_SD_card();
+#   four sketches for the Mega that call an SD function without including
+#   SDCard.h, Model1.dumpMemoryToSD(), video.captureToSD(),
+#   M1Shield.isSDCardInserted() and M1Shield.getSDCardStatus(), one each, so
+#   that every stub of the library is reached by a build of its own: the link
+#   error names sketch_needs_include_SDCard_h_for_the_SD_card();
 #   a sketch that includes Model1.h, for the Uno: the #error of
 #   src/port_config.h names the Mega 2560.
 #
@@ -72,6 +74,20 @@ void loop()
 {
 }'
 
+sketch CaptureWithoutSD '#include <Model1.h>
+#include <Video.h>
+
+Video video;
+
+void setup()
+{
+    video.captureToSD("X.TXT");
+}
+
+void loop()
+{
+}'
+
 sketch CardWithoutSD '#include <Display_ST7789_320x240.h>
 #include <M1Shield.h>
 
@@ -81,6 +97,21 @@ void setup()
 {
     M1Shield.begin(displayProvider);
     M1Shield.isSDCardInserted();
+}
+
+void loop()
+{
+}'
+
+sketch StatusWithoutSD '#include <Display_ST7789_320x240.h>
+#include <M1Shield.h>
+
+Display_ST7789_320x240 displayProvider;
+
+void setup()
+{
+    M1Shield.begin(displayProvider);
+    M1Shield.getSDCardStatus();
 }
 
 void loop()
@@ -98,6 +129,8 @@ void loop()
 }'
 
 expect DumpWithoutSD arduino:avr:mega sketch_needs_include_SDCard_h_for_the_SD_card
+expect CaptureWithoutSD arduino:avr:mega sketch_needs_include_SDCard_h_for_the_SD_card
 expect CardWithoutSD arduino:avr:mega sketch_needs_include_SDCard_h_for_the_SD_card
+expect StatusWithoutSD arduino:avr:mega sketch_needs_include_SDCard_h_for_the_SD_card
 expect OtherBoard arduino:avr:uno "requires an Arduino Mega 2560"
 exit "$failed"

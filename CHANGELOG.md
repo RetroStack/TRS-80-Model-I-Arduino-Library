@@ -646,6 +646,12 @@ date and title.
   classes say "as the compiler counts them" too now. The comment of
   `Sizes.ino` showed `SizeIs<45, 2>` for `ContentScreen`, which is 46 bytes
   since 2.4.0; it names no size now.
+- **CI:** `extras/ci/must-fail.sh` builds a sketch for each of the four
+  SD functions whose call without `SDCard.h` ends in the link error that
+  names the fix: besides `Model1.dumpMemoryToSD()` and
+  `M1Shield.isSDCardInserted()` also `video.captureToSD()` and
+  `M1Shield.getSDCardStatus()`, so a stub that stopped calling
+  `sketch_needs_include_SDCard_h_for_the_SD_card()` fails the job.
 
 ### Changed
 

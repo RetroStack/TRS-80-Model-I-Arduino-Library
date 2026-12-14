@@ -191,9 +191,9 @@ jobs:
 
       # Two build errors name their own fix: the link error of an SD call in a
       # sketch without SDCard.h, and the #error of src/port_config.h for a
-      # board other than the Mega 2560. The script builds a sketch for each,
-      # with the arduino-cli the step above checked, and fails when one builds
-      # or stops at another error.
+      # board other than the Mega 2560. The script builds a sketch for each SD
+      # function of the library and one for the Uno, with the arduino-cli the
+      # step above checked, and fails when one builds or stops at another error.
       - name: Build errors that name their fix
         run: bash extras/ci/must-fail.sh
 
