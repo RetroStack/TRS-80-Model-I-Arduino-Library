@@ -125,26 +125,32 @@ The messages are lines the library logs. It starts each of its messages with the
 
 SerialLogger logger;
 
-void setup() {
-  Serial.begin(115200);
+void setup()
+{
+    Serial.begin(115200);
 
-  logger.setTimestampEnabled(true);
+    logger.setTimestampEnabled(true);
 
-  // Model1 and the hardware classes that use it log to this logger
-  Model1.setLogger(logger);
-  Model1.begin();
+    // Model1 and the hardware classes that use it log to this logger
+    Model1.setLogger(logger);
+    // Runs at reset: switch the Arduino on, then the Model I, and press reset once the Model I runs (PinMapping.md#power-order)
+    Model1.begin();
 
-  logger.infoF(F("Library version %d.%d.%d"), Model1.getVersionMajor(), Model1.getVersionMinor(), Model1.getVersionRevision());
+    logger.infoF(F("Library version %d.%d.%d"), Model1.getVersionMajor(), Model1.getVersionMinor(), Model1.getVersionRevision());
 
-  // Take the bus, read, release it again at once
-  Model1.activateTestSignal();
-  uint8_t first = Model1.readMemory(0x0000);
-  Model1.deactivateTestSignal();
+    // Take the bus, read, release it again at once; when it is refused, the logger says why
+    if (!Model1.activateTestSignal())
+    {
+        return;
+    }
+    uint8_t first = Model1.readMemory(0x0000);
+    Model1.deactivateTestSignal();
 
-  logger.infoF(F("First byte of ROM A: 0x%02X after %lu ms"), first, millis());
+    logger.infoF(F("First byte of ROM A: 0x%02X after %lu ms"), first, millis());
 }
 
-void loop() {
+void loop()
+{
 }
 ```
 

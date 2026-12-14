@@ -285,53 +285,63 @@ ROM rom;
 SerialLogger logger;
 
 // Refreshes the Model I's RAM while the TEST* signal is active (Timer 2)
-ISR(TIMER2_COMPA_vect) {
-  Model1.nextUpdate();
+ISR(TIMER2_COMPA_vect)
+{
+    Model1.nextUpdate();
 }
 
-void setup() {
-  Serial.begin(115200);
+void setup()
+{
+    Serial.begin(115200);
 
-  // One logger for Model1 and, through it, for the ROM
-  Model1.setLogger(logger);
+    // One logger for Model1 and, through it, for the ROM
+    Model1.setLogger(logger);
 
-  // Timer 2 refresh: this sketch prints while it holds the bus
-  Model1.begin(2);
+    // Runs at reset: switch the Arduino on, then the Model I, and press reset once the Model I runs (PinMapping.md#power-order)
+    // Timer 2 refresh: this sketch prints while it holds the bus
+    Model1.begin(2);
 
-  // Take control of the bus
-  Model1.activateTestSignal();
+    // Take control of the bus; when it is refused, the logger says why
+    if (!Model1.activateTestSignal())
+    {
+        return;
+    }
 
-  // Get information about ROM A (number 0)
-  uint16_t startAddr = rom.getROMStartAddress(0);
-  uint16_t length = rom.getROMLength(0);
-  uint32_t checksum = rom.getChecksum(0);
+    // Get information about ROM A (number 0)
+    uint16_t startAddr = rom.getROMStartAddress(0);
+    uint16_t length = rom.getROMLength(0);
+    uint32_t checksum = rom.getChecksum(0);
 
-  // Print ROM information
-  Serial.print(F("ROM A Start Address: 0x"));
-  Serial.println(startAddr, HEX);
-  Serial.print(F("ROM A Length: "));
-  Serial.println(length);
-  Serial.print(F("ROM A Checksum: 0x"));
-  Serial.println(checksum, HEX);
+    // Print ROM information
+    Serial.print(F("ROM A Start Address: 0x"));
+    Serial.println(startAddr, HEX);
+    Serial.print(F("ROM A Length: "));
+    Serial.println(length);
+    Serial.print(F("ROM A Checksum: 0x"));
+    Serial.println(checksum, HEX);
 
-  // Try to identify the ROM
-  const __FlashStringHelper *romName = rom.identifyROM();
-  if (romName) {
-    Serial.print(F("ROM Identified as: "));
-    Serial.println(romName);
-  } else {
-    Serial.println(F("ROM not recognized"));
-  }
+    // Try to identify the ROM
+    const __FlashStringHelper *romName = rom.identifyROM();
+    if (romName)
+    {
+        Serial.print(F("ROM Identified as: "));
+        Serial.println(romName);
+    }
+    else
+    {
+        Serial.println(F("ROM not recognized"));
+    }
 
-  // Print all 4096 bytes of ROM A through the logger, in hex and ASCII, 16 to a line
-  Serial.println(F("ROM A Contents:"));
-  rom.printROMContents(0, BOTH, true, 16);
+    // Print all 4096 bytes of ROM A through the logger, in hex and ASCII, 16 to a line
+    Serial.println(F("ROM A Contents:"));
+    rom.printROMContents(0, BOTH, true, 16);
 
-  // Release control
-  Model1.deactivateTestSignal();
+    // Release control
+    Model1.deactivateTestSignal();
 }
 
-void loop() {
+void loop()
+{
 }
 ```
 
@@ -341,3 +351,4 @@ void loop() {
 - [SDCard](SDCard.md) - the card the dumps are written to
 - [ILogger](ILogger.md) - the loggers that `setLogger()` takes
 - [ROM examples](../examples/Model1/ROM) - sketches that identify and read the ROMs
+- [Troubleshooting](Troubleshooting.md) - what to check when the Model I does not answer, and what each log line means

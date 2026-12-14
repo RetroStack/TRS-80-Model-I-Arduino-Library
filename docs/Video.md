@@ -708,29 +708,41 @@ _All of them go through `write()`, which converts every character with `convertL
 Video video;
 
 // Refreshes the Model I's RAM while the TEST* signal is active (Timer 2)
-ISR(TIMER2_COMPA_vect) {
-  Model1.nextUpdate();
+ISR(TIMER2_COMPA_vect)
+{
+    Model1.nextUpdate();
 }
 
-void setup() {
-  // Timer 2 refresh: this sketch holds the bus for as long as it runs
-  Model1.begin(2);
-  Model1.activateTestSignal();
+void setup()
+{
+    // Runs at reset: switch the Arduino on, then the Model I, and press reset once the Model I runs (PinMapping.md#power-order)
+    // Timer 2 refresh: this sketch holds the bus for as long as it runs
+    Model1.begin(2);
+
+    // Without the bus every call of loop() would be refused: stop here. A
+    // logger says why (Troubleshooting.md#attach-a-logger-first)
+    if (!Model1.activateTestSignal())
+    {
+        while (true)
+        {
+        }
+    }
 }
 
-void loop() {
-  video.cls();
+void loop()
+{
+    video.cls();
 
-  video.println(F("HELLO WORLD!"));
-  video.print(F("SECOND LINE"));
+    video.println(F("HELLO WORLD!"));
+    video.print(F("SECOND LINE"));
 
-  video.setXY(20, 12);
-  video.print(F("SOMEWHERE IN THE MIDDLE"));
+    video.setXY(20, 12);
+    video.print(F("SOMEWHERE IN THE MIDDLE"));
 
-  video.scroll();
-  video.print(F("SCROLLED UP."));
+    video.scroll();
+    video.print(F("SCROLLED UP."));
 
-  delay(2000);
+    delay(2000);
 }
 ```
 
@@ -741,3 +753,4 @@ void loop() {
 - [SDCard](SDCard.md) - the card a capture is written to
 - [ILogger](ILogger.md) - the loggers that `setLogger()` takes
 - [Video examples](../examples/Model1/Video) and [ViewPort examples](../examples/Model1/ViewPort) - sketches for the screen and for viewports
+- [Troubleshooting](Troubleshooting.md) - what to check when the Model I does not answer, and what each log line means

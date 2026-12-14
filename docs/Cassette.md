@@ -340,27 +340,35 @@ The full list:
 
 Cassette cassette;
 
-void setup() {
-  Serial.begin(115200);
+void setup()
+{
+    Serial.begin(115200);
 
-  // No refresh timer: its interrupt would stretch the tone. The Model I's RAM
-  // is not refreshed while the bus is held, so reset the Model I afterwards.
-  Model1.begin();
+    // Runs at reset: switch the Arduino on, then the Model I, and press reset once the Model I runs (PinMapping.md#power-order)
+    // No refresh timer: its interrupt would stretch the tone. The Model I's RAM
+    // is not refreshed while the bus is held, so reset the Model I afterwards.
+    Model1.begin();
 
-  Model1.activateTestSignal();
+    if (!Model1.activateTestSignal())
+    {
+        Serial.println(F("The bus was not taken; attach a logger to see why"));
+        return;
+    }
 
-  // Play a 1 kHz tone for 2 seconds
-  if (!cassette.play(1000, 2000)) {
-    Serial.println(F("The tone was refused"));
-  }
+    // Play a 1 kHz tone for 2 seconds
+    if (!cassette.play(1000, 2000))
+    {
+        Serial.println(F("The tone was refused"));
+    }
 
-  // Switch to 32-character mode
-  cassette.set32CharacterMode();
+    // Switch to 32-character mode
+    cassette.set32CharacterMode();
 
-  Model1.deactivateTestSignal();
+    Model1.deactivateTestSignal();
 }
 
-void loop() {
+void loop()
+{
 }
 ```
 
@@ -399,3 +407,4 @@ cassette.playSongPGM(pgmMelody, pgmDurations, 4, 100);
 - [M1Shield](M1Shield.md#cassette-interface) - the cassette connector of the shield, which is something else
 - [ILogger](ILogger.md) - the loggers that `setLogger()` takes
 - [Cassette examples](../examples/Model1/Cassette) - sketches for tones, songs and the display modes
+- [Troubleshooting](Troubleshooting.md) - what to check when the Model I does not answer, and what each log line means

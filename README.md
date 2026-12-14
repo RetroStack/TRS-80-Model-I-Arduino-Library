@@ -32,10 +32,14 @@ void loop() {
 ```cpp
 #include <Model1.h>
 
-void setup() {
+void setup()
+{
     // Runs at reset: switch the Arduino on, then the Model I, and press reset once the Model I runs (docs/PinMapping.md#power-order)
     Model1.begin();
-    Model1.activateTestSignal();
+    if (!Model1.activateTestSignal())
+    {
+        return; // Refused: a logger says why (docs/Troubleshooting.md#attach-a-logger-first)
+    }
 
     uint8_t data = Model1.readMemory(0x0000);  // Read ROM
     Model1.writeMemory(0x3C00, 0x41);          // Write to video RAM
@@ -43,7 +47,8 @@ void setup() {
     Model1.deactivateTestSignal();
 }
 
-void loop() {
+void loop()
+{
 }
 ```
 

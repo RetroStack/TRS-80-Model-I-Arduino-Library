@@ -193,42 +193,56 @@ separately.
 Keyboard keyboard;
 
 // Refreshes the Model I's RAM while the TEST* signal is active (Timer 2)
-ISR(TIMER2_COMPA_vect) {
-  Model1.nextUpdate();
+ISR(TIMER2_COMPA_vect)
+{
+    Model1.nextUpdate();
 }
 
-void setup() {
-  Serial.begin(115200);
+void setup()
+{
+    Serial.begin(115200);
 
-  // Timer 2 refresh: this sketch holds the bus for as long as it runs
-  Model1.begin(2);
-  Model1.activateTestSignal();
-
-  keyboard.update(); // The keys that are down now are the starting point
-}
-
-void loop() {
-  KeyboardChangeIterator it = keyboard.changes();
-  while (it.hasNext()) {
-    switch (it.keyValue()) {
-    case KeyboardChangeIterator::KEY_SHIFT:
-      break; // Shift by itself is not reported
-    case KeyboardChangeIterator::KEY_ENTER:
-      if (it.wasJustPressed()) {
-        Serial.println();
-      }
-      break;
-    default:
-      if (it.wasJustPressed()) {
-        Serial.print(it.keyName());
-        Serial.print(' ');
-      }
-      break;
+    // Runs at reset: switch the Arduino on, then the Model I, and press reset once the Model I runs (PinMapping.md#power-order)
+    // Timer 2 refresh: this sketch holds the bus for as long as it runs
+    Model1.begin(2);
+    if (!Model1.activateTestSignal())
+    {
+        Serial.println(F("The bus was not taken; attach a logger to see why"));
+        while (true)
+        {
+        }
     }
-    it.next();
-  }
 
-  delay(50);
+    keyboard.update(); // The keys that are down now are the starting point
+}
+
+void loop()
+{
+    KeyboardChangeIterator it = keyboard.changes();
+    while (it.hasNext())
+    {
+        switch (it.keyValue())
+        {
+        case KeyboardChangeIterator::KEY_SHIFT:
+            break; // Shift by itself is not reported
+        case KeyboardChangeIterator::KEY_ENTER:
+            if (it.wasJustPressed())
+            {
+                Serial.println();
+            }
+            break;
+        default:
+            if (it.wasJustPressed())
+            {
+                Serial.print(it.keyName());
+                Serial.print(' ');
+            }
+            break;
+        }
+        it.next();
+    }
+
+    delay(50);
 }
 ```
 
@@ -237,3 +251,4 @@ void loop() {
 - [Keyboard](Keyboard.md) - produces the snapshots and hands out the iterator
 - [Model1](Model1.md) - the bus access underneath
 - [Keyboard examples](../examples/Model1/Keyboard) - sketches that use the iterator
+- [Troubleshooting](Troubleshooting.md) - what to check when the Model I does not answer, and what each log line means

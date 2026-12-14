@@ -108,18 +108,23 @@ Comprehensive SD card file operations with integrated browsing and viewing capab
 ```cpp
 #include <Model1.h>
 
-void setup() {
-  // Runs at reset: switch the Arduino on, then the Model I, and press reset once the Model I runs (PinMapping.md#power-order)
-  Model1.begin();
-  Model1.activateTestSignal();
+void setup()
+{
+    // Runs at reset: switch the Arduino on, then the Model I, and press reset once the Model I runs (PinMapping.md#power-order)
+    Model1.begin();
+    if (!Model1.activateTestSignal())
+    {
+        return; // Refused: a logger says why (Troubleshooting.md#attach-a-logger-first)
+    }
 
-  uint8_t data = Model1.readMemory(0x0000);  // Read ROM
-  Model1.writeMemory(0x3C00, 0x41);          // Write 'A' to video memory
+    uint8_t data = Model1.readMemory(0x0000);  // Read ROM
+    Model1.writeMemory(0x3C00, 0x41);          // Write 'A' to video memory
 
-  Model1.deactivateTestSignal();
+    Model1.deactivateTestSignal();
 }
 
-void loop() {
+void loop()
+{
 }
 ```
 

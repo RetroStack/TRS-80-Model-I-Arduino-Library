@@ -570,34 +570,43 @@ The numbers are counted from the instructions of the compiled code. Nothing here
 #include <Model1.h>
 
 // Refreshes the Model I's RAM while the TEST* signal is active (Timer 2)
-ISR(TIMER2_COMPA_vect) {
-  Model1.nextUpdate();
+ISR(TIMER2_COMPA_vect)
+{
+    Model1.nextUpdate();
 }
 
-void setup() {
-  Serial.begin(115200);
+void setup()
+{
+    Serial.begin(115200);
 
-  // Timer 2 refresh: this sketch prints while it holds the bus, which takes
-  // far longer than the RAM can go without refresh
-  Model1.begin(2);
+    // Runs at reset: switch the Arduino on, then the Model I, and press reset once the Model I runs (PinMapping.md#power-order)
+    // Timer 2 refresh: this sketch prints while it holds the bus, which takes
+    // far longer than the RAM can go without refresh
+    Model1.begin(2);
 
-  // Take control of the bus
-  Model1.activateTestSignal();
+    // Take control of the bus
+    if (!Model1.activateTestSignal())
+    {
+        Serial.println(F("The bus was not taken; attach a logger to see why"));
+        return;
+    }
 
-  // Read the first 256 bytes of ROM
-  for (uint16_t i = 0x0000; i < 0x0100; i++) {
-    uint8_t val = Model1.readMemory(i);
-    Serial.print(F("0x"));
-    Serial.print(i, HEX);
-    Serial.print(F(": "));
-    Serial.println(val, HEX);
-  }
+    // Read the first 256 bytes of ROM
+    for (uint16_t i = 0x0000; i < 0x0100; i++)
+    {
+        uint8_t val = Model1.readMemory(i);
+        Serial.print(F("0x"));
+        Serial.print(i, HEX);
+        Serial.print(F(": "));
+        Serial.println(val, HEX);
+    }
 
-  // Release control
-  Model1.deactivateTestSignal();
+    // Release control
+    Model1.deactivateTestSignal();
 }
 
-void loop() {
+void loop()
+{
 }
 ```
 
@@ -610,3 +619,4 @@ void loop() {
 - [M1Shield](M1Shield.md) - the shield, whose RGB LED shares its timers with memory refresh
 - [Pin Mapping](PinMapping.md) - the Arduino pin and the edge connector pin of every signal
 - [TEST Signal Modification](TESTMod.md) - a flaw in how the Model I hands over its bus, and the hardware fix for it
+- [Troubleshooting](Troubleshooting.md) - what to check when the Model I does not answer, and what each log line means

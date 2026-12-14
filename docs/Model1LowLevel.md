@@ -327,20 +327,24 @@ bool testIsOutput = (config >> 28) & 1;
 #include <Model1.h>
 #include <Model1LowLevel.h>
 
-void setup() {
+void setup()
+{
     Serial.begin(115200);
 
+    // Runs at reset: switch the Arduino on, then the Model I, and press reset once the Model I runs (PinMapping.md#power-order)
     // Every bus pin becomes an input; TEST*, WAIT* and INT* become inputs with their pull-ups on, so they rest high
     Model1.begin();
 
     // Reading never needs the bus. WR is an input here and shows what the Model I does.
     uint8_t wrState = Model1LowLevel::readWR();
-    if (wrState == HIGH) {
+    if (wrState == HIGH)
+    {
         Serial.println(F("WR signal is high"));
     }
 
     // Driving a bus signal is only safe while this board holds the bus
-    if (!Model1.activateTestSignal()) {
+    if (!Model1.activateTestSignal())
+    {
         Serial.println(F("The bus was not taken; attach a logger to see why"));
         return;
     }
@@ -355,7 +359,8 @@ void setup() {
     Model1.deactivateTestSignal();        // RAS is an input again
 }
 
-void loop() {
+void loop()
+{
 }
 ```
 
@@ -367,7 +372,8 @@ Use `Model1.readMemory()` and `Model1.writeMemory()` unless you need a cycle of 
 #include <Model1.h>
 #include <Model1LowLevel.h>
 
-void writeToMemory(uint16_t address, uint8_t data) {
+void writeToMemory(uint16_t address, uint8_t data)
+{
     uint8_t oldSREG = SREG;
     noInterrupts();                             // No interrupt may stretch the cycle
 
@@ -395,7 +401,8 @@ void writeToMemory(uint16_t address, uint8_t data) {
     SREG = oldSREG;
 }
 
-uint8_t readFromMemory(uint16_t address) {
+uint8_t readFromMemory(uint16_t address)
+{
     uint8_t oldSREG = SREG;
     noInterrupts();                             // No interrupt may stretch the cycle
 
@@ -422,13 +429,17 @@ uint8_t readFromMemory(uint16_t address) {
     return data;
 }
 
-void setup() {
+void setup()
+{
     Serial.begin(115200);
+
+    // Runs at reset: switch the Arduino on, then the Model I, and press reset once the Model I runs (PinMapping.md#power-order)
     Model1.begin();
 
     // Take the bus, do the work, release the bus. Nothing slow in between:
     // with the default begin() the Model I's RAM is not refreshed while TEST* is active.
-    if (!Model1.activateTestSignal()) {
+    if (!Model1.activateTestSignal())
+    {
         Serial.println(F("The bus was not taken; attach a logger to see why"));
         return;
     }
@@ -444,7 +455,8 @@ void setup() {
     Serial.println(after, HEX);
 }
 
-void loop() {
+void loop()
+{
 }
 ```
 
@@ -456,12 +468,14 @@ The waits use `delayMicroseconds(2)`. Do not shorten them to `delayMicroseconds(
 #include <Model1.h>
 #include <Model1LowLevel.h>
 
-void printDirection(const __FlashStringHelper *name, uint8_t config) {
+void printDirection(const __FlashStringHelper *name, uint8_t config)
+{
     Serial.print(name);
     Serial.println(config == OUTPUT ? F(": OUTPUT") : F(": INPUT"));
 }
 
-void printPinConfigurations() {
+void printPinConfigurations()
+{
     Serial.println(F("Pin Configuration Status:"));
 
     // Check individual pin configurations
@@ -477,8 +491,11 @@ void printPinConfigurations() {
     Serial.println(Model1LowLevel::configReadDataBus(), HEX);
 }
 
-void setup() {
+void setup()
+{
     Serial.begin(115200);
+
+    // Runs at reset: switch the Arduino on, then the Model I, and press reset once the Model I runs (PinMapping.md#power-order)
     Model1.begin();
 
     printPinConfigurations();       // Every bus pin is an input
@@ -488,7 +505,8 @@ void setup() {
     Model1.deactivateTestSignal();
 }
 
-void loop() {
+void loop()
+{
 }
 ```
 
@@ -497,3 +515,4 @@ void loop() {
 - [Model1](Model1.md) - takes the bus, runs whole memory and I/O cycles and refuses them while the bus is not taken
 - [Pin Mapping](PinMapping.md) - the Arduino pin and the edge connector pin of every signal, and the Mega peripherals that share them
 - [TEST Signal Modification](TESTMod.md) - a flaw in how the Model I hands over its bus, and the hardware fix for it
+- [Troubleshooting](Troubleshooting.md) - what to check when the Model I does not answer, and what each log line means

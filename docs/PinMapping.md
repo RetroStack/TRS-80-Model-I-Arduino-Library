@@ -386,6 +386,8 @@ void loop() {
 
 ### Common Issues
 
+[Troubleshooting](Troubleshooting.md#the-model-i-does-not-answer-or-crashes) goes through the checks one by one and says what each line of the library's log means: [attach a logger first](Troubleshooting.md#attach-a-logger-first), as it says.
+
 **No Communication:**
 
 - Verify ground connections first
@@ -397,13 +399,14 @@ void loop() {
 
 - Check for loose connections
 - Verify power supply stability
-- Ensure proper signal timing
+- The bus timing is not the sketch's to set: it is fixed for a 16 MHz Mega ([Bus Cycle Timing](Model1.md#bus-cycle-timing))
 - Consider signal integrity issues on long wires
 
 **System Crashes:**
 
 - Never assert the TEST* signal during TRS-80 boot: a CPU in reset gives the bus to nobody. `activateTestSignal()` refuses while pin 17 reads HIGH and SYS_RES* reads LOW, but cannot tell where pin 17 reads LOW ([The Model I Has to Be Out of Reset](TESTMod.md#the-model-i-has-to-be-out-of-reset))
-- Use proper power sequencing
+- Without the [TEST modification](TESTMod.md), taking the bus can crash or reset a Model I that runs a program
+- Use proper power sequencing ([Power Order](#power-order))
 - Check for short circuits
 
 ### Wires
@@ -452,27 +455,34 @@ Here's how the library uses these pins:
 ```arduino
 #include <Model1.h>
 
-void setup() {
-  Serial.begin(115200);
+void setup()
+{
+    Serial.begin(115200);
 
-  // Initialize the Model1 interface
-  // This configures all pins according to the mapping above
-  Model1.begin();
+    // Runs at reset: switch the Arduino on, then the Model I, and press reset once the Model I runs (#power-order)
+    // Initialize the Model1 interface
+    // This configures all pins according to the mapping above
+    Model1.begin();
 
-  // Take control of the TRS-80 bus
-  Model1.activateTestSignal();
+    // Take control of the TRS-80 bus
+    if (!Model1.activateTestSignal())
+    {
+        Serial.println(F("The bus was not taken; attach a logger to see why"));
+        return;
+    }
 
-  // Read from address 0x0000 (ROM)
-  uint8_t data = Model1.readMemory(0x0000);
-  Serial.print(F("ROM byte 0: 0x"));
-  Serial.println(data, HEX);
+    // Read from address 0x0000 (ROM)
+    uint8_t data = Model1.readMemory(0x0000);
+    Serial.print(F("ROM byte 0: 0x"));
+    Serial.println(data, HEX);
 
-  // Release control
-  Model1.deactivateTestSignal();
+    // Release control
+    Model1.deactivateTestSignal();
 }
 
-void loop() {
-  // Main application code
+void loop()
+{
+    // Main application code
 }
 ```
 
@@ -483,3 +493,4 @@ void loop() {
 - [Model1LowLevel](Model1LowLevel.md) - direct access to each bus signal
 - [DisplayProvider](DisplayProvider.md) - the panels the display pins can carry
 - [TEST Mod](TESTMod.md) - what the Model I does with TEST*, and a hardware fix
+- [Troubleshooting](Troubleshooting.md) - what to check when the Model I does not answer, and what each log line means

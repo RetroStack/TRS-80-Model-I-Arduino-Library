@@ -942,6 +942,19 @@ date and title.
   the index that `_release()` clears the latches. `docs/Cassette.md`
   gives `setLogger()` and `getLogger()` their Parameters and Returns, and
   its Methods section is Port and Sound Methods, as on the sibling pages.
+- **Bus samples:** the full sketches of the bus class pages, of
+  `docs/PinMapping.md`, `docs/SerialLogger.md` and the three of
+  `docs/Model1LowLevel.md` took the bus at reset without the line on the
+  power order that the two quick starts carry since 2.4.0; each has it
+  now. The quick starts of `README.md` and `docs/README.md` and the
+  samples of the bus pages, PinMapping and SerialLogger read and wrote
+  after a take they did not test, so a refused bus read as zeros without
+  a word: they test it and say where the reason is. The samples they
+  touched are written in the Allman style with four spaces, and each was
+  compiled. PinMapping's Troubleshooting names the TEST modification for
+  a Model I that crashes when the bus is taken, no longer asks for
+  "proper signal timing", which a sketch cannot set, and leads to
+  Troubleshooting, which the See Also of every bus page lists as well.
 
 ## 2.4.1 - 12 December 2026 - Open Items of the Fourth Sweep
 

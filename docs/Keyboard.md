@@ -200,55 +200,69 @@ if (key == KeyboardChangeIterator::KEY_ENTER) {
 Keyboard keyboard;
 
 // Refreshes the Model I's RAM while the TEST* signal is active (Timer 2)
-ISR(TIMER2_COMPA_vect) {
-  Model1.nextUpdate();
+ISR(TIMER2_COMPA_vect)
+{
+    Model1.nextUpdate();
 }
 
-void setup() {
-  Serial.begin(115200);
+void setup()
+{
+    Serial.begin(115200);
 
-  // Timer 2 refresh: this sketch holds the bus for as long as it runs
-  Model1.begin(2);
-  Model1.activateTestSignal();
+    // Runs at reset: switch the Arduino on, then the Model I, and press reset once the Model I runs (PinMapping.md#power-order)
+    // Timer 2 refresh: this sketch holds the bus for as long as it runs
+    Model1.begin(2);
+    if (!Model1.activateTestSignal())
+    {
+        Serial.println(F("The bus was not taken; attach a logger to see why"));
+        while (true)
+        {
+        }
+    }
 
-  // Take the keys that are down now as the starting point
-  keyboard.update();
+    // Take the keys that are down now as the starting point
+    keyboard.update();
 }
 
-void loop() {
-  // Iterate through all changed keys. This is the one call per pass that
-  // takes the changes: update() or getFirstJustPressedKey() here as well
-  // would leave it nothing to report.
-  KeyboardChangeIterator it = keyboard.changes();
-  while (it.hasNext()) {
-    if (it.wasJustPressed()) {
-      Serial.print(F("Key pressed: "));
-      Serial.print(it.keyName());        // Human-readable name
-      Serial.print(F(" (0x"));
-      Serial.print(it.keyValue(), HEX);
-      Serial.print(F(") at row "));
-      Serial.print(it.row());
-      Serial.print(F(", col "));
-      Serial.print(it.column());
+void loop()
+{
+    // Iterate through all changed keys. This is the one call per pass that
+    // takes the changes: update() or getFirstJustPressedKey() here as well
+    // would leave it nothing to report.
+    KeyboardChangeIterator it = keyboard.changes();
+    while (it.hasNext())
+    {
+        if (it.wasJustPressed())
+        {
+            Serial.print(F("Key pressed: "));
+            Serial.print(it.keyName()); // Human-readable name
+            Serial.print(F(" (0x"));
+            Serial.print(it.keyValue(), HEX);
+            Serial.print(F(") at row "));
+            Serial.print(it.row());
+            Serial.print(F(", col "));
+            Serial.print(it.column());
 
-      if (it.isShiftPressed()) {
-        Serial.print(F(" (with Shift)"));
-      }
-      Serial.println();
+            if (it.isShiftPressed())
+            {
+                Serial.print(F(" (with Shift)"));
+            }
+            Serial.println();
+        }
+
+        if (it.wasReleased())
+        {
+            Serial.print(F("Key released: "));
+            Serial.print(it.keyName()); // Human-readable name
+            Serial.print(F(" (0x"));
+            Serial.print(it.keyValue(), HEX);
+            Serial.println(F(")"));
+        }
+
+        it.next();
     }
 
-    if (it.wasReleased()) {
-      Serial.print(F("Key released: "));
-      Serial.print(it.keyName());        // Human-readable name
-      Serial.print(F(" (0x"));
-      Serial.print(it.keyValue(), HEX);
-      Serial.println(F(")"));
-    }
-
-    it.next();
-  }
-
-  delay(50);  // Small delay for debouncing
+    delay(50); // Small delay for debouncing
 }
 ```
 
@@ -258,3 +272,4 @@ void loop() {
 - [Model1](Model1.md) - takes the bus that every scan needs
 - [ILogger](ILogger.md) - the loggers that `setLogger()` takes
 - [Keyboard examples](../examples/Model1/Keyboard) - sketches that read the keyboard
+- [Troubleshooting](Troubleshooting.md) - what to check when the Model I does not answer, and what each log line means
