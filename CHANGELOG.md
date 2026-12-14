@@ -476,6 +476,14 @@ date and title.
   pixels shows the first 21 columns of each. The console writes four
   lines of at most 21 characters now, which both show whole. The sketch
   takes 10 bytes more flash.
+- **Examples:** the LED test of `ComprehensiveM1Shield` showed red,
+  green and blue for 50 ms each, too short to check by eye; it shows each
+  for half a second and names it on Serial as it shows it, so `setup()`
+  takes about 1.35 s longer. `SimpleM1Shield` read the buttons every
+  100 ms, so a quick tap could fall between two reads and go unreported;
+  it reads them about every 10 ms, and still prints only a change.
+  `ComprehensiveM1Shield` takes 38 bytes more flash, `SimpleM1Shield` the
+  same.
 
 ### Added
 

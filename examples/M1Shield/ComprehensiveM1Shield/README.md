@@ -13,7 +13,7 @@ Counts the inputs of the M1Shield and the time between button presses, cycles th
 
 ## What It Does
 
-`setup()` prints the name of the selected display provider, which carries the size of its panel, and its color depth, starts the shield and prints how long that took. It then draws a test pattern and reports the display driver `started` when the display is initialized and `M1Shield.display()` succeeded, `not started` otherwise. That is all a sketch can check: the driver of a color TFT, and of an SSD1306 or SH1106 on SPI, sends its commands whether a panel is connected or not, so the sketch adds a line, whatever the provider, that says which providers report a missing panel and points to [The Display Stays Blank](../../../docs/Troubleshooting.md#the-display-stays-blank). It shows red, green and blue on the LED for 50 ms each, and draws a blue gradient, a title bar and the first page below the bar. The page covers the gradient but for the rows between the two. A dot in the title bar is green when the driver was started and red when it was not. Left of the dot the bar shows the last input, `-` until the first one. The title is "M1Shield Comprehensive Analysis" on a display 320 pixels across or more, and shorter on a narrower one, so that the input fits beside it.
+`setup()` prints the name of the selected display provider, which carries the size of its panel, and its color depth, starts the shield and prints how long that took. It then draws a test pattern and reports the display driver `started` when the display is initialized and `M1Shield.display()` succeeded, `not started` otherwise. That is all a sketch can check: the driver of a color TFT, and of an SSD1306 or SH1106 on SPI, sends its commands whether a panel is connected or not, so the sketch adds a line, whatever the provider, that says which providers report a missing panel and points to [The Display Stays Blank](../../../docs/Troubleshooting.md#the-display-stays-blank). It shows red, green and blue on the LED for half a second each, and names each color on Serial as it shows it, and draws a blue gradient, a title bar and the first page below the bar. The page covers the gradient but for the rows between the two. A dot in the title bar is green when the driver was started and red when it was not. Left of the dot the bar shows the last input, `-` until the first one. The title is "M1Shield Comprehensive Analysis" on a display 320 pixels across or more, and shorter on a narrower one, so that the input fits beside it.
 
 `loop()` runs about every 10 ms; a pass that writes the page takes longer:
 
@@ -67,6 +67,9 @@ Performing comprehensive hardware test...
   Display driver: started
   Only an SSD1306 or SH1106 on I2C reports a missing panel. Blank? See docs/Troubleshooting.md, The Display Stays Blank
   LED test: watch for red, green and blue
+  LED: red
+  LED: green
+  LED: blue
 Hardware test completed
 
 === System Ready for Analysis ===

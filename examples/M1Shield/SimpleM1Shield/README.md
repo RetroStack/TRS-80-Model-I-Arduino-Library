@@ -15,7 +15,7 @@ Starts the M1Shield with its display, reports every button and joystick change o
 
 `setup()` prints the name of the selected display provider, which carries the size of its panel, starts the shield, prints the status of the SD card as `SDCard.getStatusText()` names what `getSDCardStatus()` returns, and draws three lines of text: `Simple M1Shield`, `Press buttons to test` and `Status: Ready`. The third is the status line: it shows the last input from the first one on.
 
-`loop()` reads all inputs about every 100 ms. When a button goes down or up and when the joystick direction changes, it prints a line on Serial and writes the same text on the status line, and it sets the LED for what is held at that moment:
+`loop()` reads all inputs about every 10 ms, so a quick tap is seen as well. When a button goes down or up and when the joystick direction changes, it prints a line on Serial and writes the same text on the status line, and it sets the LED for what is held at that moment:
 
 ```cpp
 // Report a button when its state differs from the one remembered

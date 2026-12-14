@@ -108,8 +108,11 @@ void loop()
     checkJoystick();
     updateLED();
 
-    // Small delay for readability
-    delay(100);
+    // Read the inputs about every 10 ms. A tap, which lasts some tens of
+    // milliseconds, is seen; the bounce of a contact, a few milliseconds, is
+    // shorter than the time between two reads, so it does not show as a
+    // second press.
+    delay(10);
 }
 
 // ===================================================================

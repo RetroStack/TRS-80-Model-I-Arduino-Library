@@ -222,14 +222,21 @@ bool checkDisplayDriver()
     return pushed && M1Shield.isDisplayInitialized();
 }
 
+// One color of the LED test, named on Serial as it is shown and held for half
+// a second, long enough to be checked by eye
+void showLEDColor(LEDColor color, const __FlashStringHelper *name)
+{
+    Serial.print(F("  LED: "));
+    Serial.println(name);
+    M1Shield.setLEDColor(color);
+    delay(500);
+}
+
 void showLEDColors()
 {
-    M1Shield.setLEDColor(LEDColor::COLOR_RED);
-    delay(50);
-    M1Shield.setLEDColor(LEDColor::COLOR_GREEN);
-    delay(50);
-    M1Shield.setLEDColor(LEDColor::COLOR_BLUE);
-    delay(50);
+    showLEDColor(LEDColor::COLOR_RED, F("red"));
+    showLEDColor(LEDColor::COLOR_GREEN, F("green"));
+    showLEDColor(LEDColor::COLOR_BLUE, F("blue"));
     M1Shield.setLEDColor(LEDColor::COLOR_OFF);
 }
 
