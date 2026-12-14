@@ -430,7 +430,9 @@ bool TextFileViewer::isFileLoaded() const
 
 // File operations
 
-// Count the file again from its start and show the current page again
+// Count the file again from its start and show the page it was on, or the
+// last page of a file that has become shorter; false when the file or the
+// page cannot be read
 bool TextFileViewer::refreshFile()
 {
     return _reloadFile(false);

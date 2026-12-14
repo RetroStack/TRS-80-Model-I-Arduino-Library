@@ -96,10 +96,10 @@ public:
     uint8_t getTextSize() const;             // Get text size
 
     // Navigation
-    bool nextPage();              // Go to next page
-    bool previousPage();          // Go to previous page
-    bool goToPage(uint32_t page); // Go to specific page (0-based)
-    bool goToLastPage();          // Go to last page
+    bool nextPage();              // Go to next page; false when there is none or it cannot be loaded
+    bool previousPage();          // Go to previous page; false on the first page or when it cannot be loaded
+    bool goToPage(uint32_t page); // Go to specific page (0-based); false when the file has no such page or it cannot be loaded
+    bool goToLastPage();          // Go to last page; false when the file has no page or it cannot be loaded
     bool scrollLeft();            // Scroll left horizontally; false at the first column or if the page cannot be loaded
     bool scrollRight();           // Scroll right horizontally; false when no line of the page reaches beyond the view or if the page cannot be loaded
     bool resetHorizontalScroll(); // Reset horizontal scroll to beginning; false if the page cannot be loaded, which leaves the view at the column it was at
@@ -115,7 +115,7 @@ public:
     bool isFileLoaded() const;        // Check if the file was counted and has a line
 
     // File operations
-    bool refreshFile(); // Refresh file information and current page
+    bool refreshFile(); // Count the file again from its start and show the page it was on, or the last page of a file that has become shorter; false when the file or the page cannot be read
 };
 
 #endif /* TEXT_FILE_VIEWER_H */

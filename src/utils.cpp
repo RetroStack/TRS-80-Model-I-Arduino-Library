@@ -716,16 +716,16 @@ __attribute__((weak)) int freeMemory()
 }
 
 // What the heap keeps free beside a block that holds a page or a listing.
-// avr-libc leaves no more than 128 bytes (__malloc_margin) below the stack
-// pointer at the time of the call, and what runs next needs more of the stack:
-// a redraw puts its status lines together there and calls into the driver, a
-// log line is formatted in a buffer of up to 255 bytes, and opening a file
-// creates a viewer and the path of the file. With the margin, 640 bytes stay
-// below the frame that probed. A line logged through an SDCardLogger adds the
-// open, write and close of the SD library below its buffer, roughly 650 to 700
-// bytes in all by the frames of the code, not measured: the figure is to be
-// settled by the bench check "The stack of a line logged through an
-// SDCardLogger" (extras/bench/README.md).
+// avr-libc refuses a block only where it would end within __malloc_margin, 128
+// bytes, of the stack pointer at the time of the call, and what runs next needs
+// more of the stack: a redraw puts its status lines together there and calls
+// into the driver, a log line is formatted in a buffer of up to 255 bytes, and
+// opening a file creates a viewer and the path of the file. With the margin,
+// 640 bytes stay below the frame that probed. A line logged through an
+// SDCardLogger adds the open, write and close of the SD library below its
+// buffer, roughly 650 to 700 bytes in all by the frames of the code, not
+// measured: the figure is to be settled by the bench check "The stack of a line
+// logged through an SDCardLogger" (extras/bench/README.md).
 constexpr size_t HEAP_HEADROOM_BYTES = 512;
 
 // Whether the heap has a free block of bytes and the headroom beside it: the

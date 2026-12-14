@@ -68,12 +68,12 @@ public:
     uint32_t getTotalPages() const;    // Get total number of pages
 
     // Navigation
-    bool nextPage();                  // Go to next page
-    bool previousPage();              // Go to previous page
-    bool goToPage(uint32_t page);     // Go to specific page (0-based)
-    bool goToOffset(uint32_t offset); // Go to specific file offset
-    bool goToLastPage();              // Go to last page
-    bool refreshFile();               // Read the file again, its size and the layout with it, and show the page at the current offset, or the last page of a file that has become shorter
+    bool nextPage();                  // Go to next page; false when there is none or it cannot be loaded
+    bool previousPage();              // Go to previous page; false at the start of the file or when it cannot be loaded
+    bool goToPage(uint32_t page);     // Go to specific page (0-based); false when the file has no such page or it cannot be loaded
+    bool goToOffset(uint32_t offset); // Go to specific file offset, which becomes the first byte of the page; false past the end of the file or when the page cannot be loaded
+    bool goToLastPage();              // Go to last page; false when the file has no page or it cannot be loaded
+    bool refreshFile();               // Read the file again, its size and the layout with it, and show the page at the current offset, or the last page of a file that has become shorter; false when it cannot be read
 };
 
 #endif /* BINARY_FILE_VIEWER_H */

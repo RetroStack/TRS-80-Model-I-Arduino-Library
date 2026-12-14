@@ -556,9 +556,9 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 
 ## TextFileViewer (TextFileViewer.h)
 
-- `explicit TextFileViewer(const char* filename)` // Constructor with filename to display
-- `explicit TextFileViewer(String filename)` // Constructor with filename from String object
-- `explicit TextFileViewer(const __FlashStringHelper* filename)` // Constructor with filename from FlashString
+- `explicit TextFileViewer(const char* filename)` // Constructor with filename, titled with the name of the file
+- `explicit TextFileViewer(String filename)` // Constructor with filename from Arduino String object
+- `explicit TextFileViewer(const __FlashStringHelper* filename)` // Constructor with filename from FlashString (F() macro)
 - `explicit TextFileViewer(decltype(nullptr))` // Constructor for nullptr, which the C-string and the flash forms would both take: no file, as a null filename
 - `~TextFileViewer() override` // Destructor
 - `void setAutoPagingEnabled(bool enabled)` // Enable/disable auto-paging for log files
@@ -569,10 +569,10 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `uint16_t getTextColor() const` // Get the text color (raw RGB565)
 - `uint16_t getBackgroundColor() const` // Get the background color of the content area (raw RGB565)
 - `uint8_t getTextSize() const` // Get the text size
-- `bool nextPage()` // Go to next page
-- `bool previousPage()` // Go to previous page
-- `bool goToPage(uint32_t page)` // Go to specific page (0-based)
-- `bool goToLastPage()` // Go to last page
+- `bool nextPage()` // Go to next page; false when there is none or it cannot be loaded
+- `bool previousPage()` // Go to previous page; false on the first page or when it cannot be loaded
+- `bool goToPage(uint32_t page)` // Go to specific page (0-based); false when the file has no such page or it cannot be loaded
+- `bool goToLastPage()` // Go to last page; false when the file has no page or it cannot be loaded
 - `bool scrollLeft()` // Scroll left horizontally; false at the first column or if the page cannot be loaded
 - `bool scrollRight()` // Scroll right horizontally; false when no line of the page reaches beyond the view or if the page cannot be loaded
 - `bool resetHorizontalScroll()` // Reset horizontal scroll to beginning; false if the page cannot be loaded, which leaves the view at the column it was at
@@ -584,7 +584,7 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `const char* getFilename() const` // Get the path of the file, as it was given; "" where its copy found no memory
 - `bool isAutoPagingEnabled() const` // Check if auto-paging is enabled
 - `bool isFileLoaded() const` // Check if the file was counted and has a line
-- `bool refreshFile()` // Refresh file information and current page
+- `bool refreshFile()` // Count the file again from its start and show the page it was on, or the last page of a file that has become shorter; false when the file or the page cannot be read
 - `bool open() override` // Initialize and load file
 - `void close() override` // Cleanup resources
 - `void loop() override` // Handle auto-paging and updates
@@ -594,9 +594,9 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 
 ## BinaryFileViewer (BinaryFileViewer.h)
 
-- `explicit BinaryFileViewer(const char* filename)` // Constructor with filename to display
-- `explicit BinaryFileViewer(String filename)` // Constructor with filename from String object
-- `explicit BinaryFileViewer(const __FlashStringHelper* filename)` // Constructor with filename from FlashString
+- `explicit BinaryFileViewer(const char* filename)` // Constructor with filename, titled with the name of the file
+- `explicit BinaryFileViewer(String filename)` // Constructor with filename from Arduino String object
+- `explicit BinaryFileViewer(const __FlashStringHelper* filename)` // Constructor with filename from FlashString (F() macro)
 - `explicit BinaryFileViewer(decltype(nullptr))` // Constructor for nullptr, which the C-string and the flash forms would both take: no file, as a null filename
 - `~BinaryFileViewer() override` // Destructor
 - `void setTextSize(uint8_t size)` // Set the text size of the dump, 0 taken as 1 and at most 31, and lay the page out again for it; the status line stays at size 1
@@ -608,12 +608,12 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `uint32_t getCurrentPage() const` // Get current page number (1-based)
 - `uint32_t getCurrentPageIndex() const` // Get current page index (0-based), the number goToPage() takes
 - `uint32_t getTotalPages() const` // Get total number of pages
-- `bool nextPage()` // Go to next page
-- `bool previousPage()` // Go to previous page
-- `bool goToPage(uint32_t page)` // Go to specific page (0-based)
-- `bool goToOffset(uint32_t offset)` // Go to specific file offset
-- `bool goToLastPage()` // Go to last page
-- `bool refreshFile()` // Read the file again, its size and the layout with it, and show the page at the current offset, or the last page of a file that has become shorter
+- `bool nextPage()` // Go to next page; false when there is none or it cannot be loaded
+- `bool previousPage()` // Go to previous page; false at the start of the file or when it cannot be loaded
+- `bool goToPage(uint32_t page)` // Go to specific page (0-based); false when the file has no such page or it cannot be loaded
+- `bool goToOffset(uint32_t offset)` // Go to specific file offset, which becomes the first byte of the page; false past the end of the file or when the page cannot be loaded
+- `bool goToLastPage()` // Go to last page; false when the file has no page or it cannot be loaded
+- `bool refreshFile()` // Read the file again, its size and the layout with it, and show the page at the current offset, or the last page of a file that has become shorter; false when it cannot be read
 - `bool open() override` // Initialize file and screen
 - `void _drawContent() override` // Protected: draw the hex dump content, or a note in its place while the file is read or for a file without bytes
 - `void _drawFooter() override` // Protected: draw the footer with the hints for the file and the offset as they are now
@@ -637,7 +637,7 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `bool navigateToDirectoryF(const __FlashStringHelper* directory)` // Navigate to directory, from FlashString (F() macro)
 - `String getCurrentDirectory() const` // Get current directory path
 - `bool reloadDirectory()` // Mount the card again and reload the current directory; the selected entry stays selected if it is still there, and with none the file the browser was given is selected once; false if the folder cannot be listed
-- `Screen* actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY)` // Handle input as a menu does; SELECT reads the card again while the browser shows a reason that reading again can change, and on an empty top folder
+- `Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override` // Handle input as a menu does; SELECT reads the card again while the browser shows a reason that reading again can change, and on an empty top folder
 - `bool open() override` // Initialize and load directory
 - `void _drawContent() override` // Protected: draw the rows, or "Loading..." while the card is read with none to show
 - `void _drawFooter() override` // Protected: draw the footer with the hints for the state the browser is in: none while the card is read, back and retry while SELECT reads the card again, else those of the listing
@@ -969,7 +969,7 @@ The shield's SD card slot, as the global `SDCard`. Every mount in the library go
 - `bool isMounted() const` // Check if a mount is remembered, without touching the card
 - `SDCardStatus getStatus()` // Get what the card amounts to: ok while a mount is remembered, without touching the card; otherwise the card is asked, and mounted if it can be
 - `const __FlashStringHelper* getStatusText(SDCardStatus status) const` // Get a status as text held in flash, for a log line or a display: "card mounted", "no card", "card error" or "no FAT volume"
-- `File open(const char *path, uint8_t mode = FILE_READ)` // Open a file, mounting the card first if needed or if it does not answer
+- `File open(const char *path, uint8_t mode = FILE_READ)` // Open a file, mounting the card first if needed or if it does not answer; a closed file, card untouched, for a null or empty path
 - `File open(String path, uint8_t mode = FILE_READ)` // Open a file named by an Arduino String object; a String that could not be allocated opens nothing
 - `File openF(const __FlashStringHelper *path, uint8_t mode = FILE_READ)` // Open a file named by a FlashString (F() macro); a path that cannot be copied into RAM opens nothing
 - `extern SDCardClass SDCard` // Global instance for the shield's SD card slot
@@ -1035,8 +1035,8 @@ no destructor of its own.
 ## SerialLogger (SerialLogger.h)
 
 - `void _logFormatted(Level level, const char *message) override` // Protected: write a formatted message as one line, unless muted or below the minimum level; while Serial does not transmit, a line that does not fit in the room the core has left is dropped whole
-- `size_t write(uint8_t ch)` // Write single character to Serial; 0 while Serial does not transmit and the core has no room left for it
-- `size_t write(const uint8_t* buffer, size_t size)` // Write character buffer to Serial; while Serial does not transmit, characters the core has no room for are dropped
+- `size_t write(uint8_t ch)` // Write single character to serial output, a line feed as CR LF; 0 when muted, or while Serial does not transmit and the core has no room left for it
+- `size_t write(const uint8_t* buffer, size_t size)` // Write buffer of characters to serial output; 0 when muted or for a null buffer; while Serial does not transmit, characters the core has no room for are dropped
 - `void flush()` // Wait until Serial has sent what was written to it; returns at once while Serial does not transmit
 - `using ILogger::write` // Keep the other forms of write() of ILogger beside the two overrides above: a text, a buffer of char and a number
 - `void setTimestampEnabled(bool enabled)` // Start each log line with the time since power-on as HH:MM:SS (off by default); the Print path is written as it is
@@ -1052,12 +1052,12 @@ no destructor of its own.
 - `explicit SDCardLogger(String filename)` // Constructor with filename from String object, which is copied (up to 31 characters)
 - `explicit SDCardLogger(const __FlashStringHelper* filename)` // Constructor with filename from FlashString (F() macro), which is copied without the heap (up to 31 characters)
 - `explicit SDCardLogger(decltype(nullptr))` // Constructor for nullptr, which leaves the logger without a file as a null filename does
-- `bool begin()` // Initialize SD card and open the log file for writing once; false when either fails
+- `bool begin()` // Initialize SD card and open the log file for writing once; false when either fails, which is said on Serial if the sketch has started it
 - `bool isFailed() const` // Check if the logger has stopped: begin() failed, or the file could not be opened or written since; every line is dropped until a begin() succeeds
 - `const char* getFilename() const` // Get the path of the log file as it was copied; empty when the one given was missing or did not fit
 - `SDCardLoggerFailure getFailure() const` // Get why the logger has stopped, SD_LOGGER_OK while it has not; isFailed() is true for every other value
-- `size_t write(uint8_t ch)` // Write single character to SD card
-- `size_t write(const uint8_t* buffer, size_t size)` // Write character buffer to SD card; a failure inside the call drops the characters behind it
+- `size_t write(uint8_t ch)` // Write single character to SD card when its line ends; 0 when muted or failed
+- `size_t write(const uint8_t* buffer, size_t size)` // Write buffer of characters to SD card, one open per line; 0 when muted or failed; a failure inside the call drops the characters behind it
 - `void flush()` // Write a line of the Print path that has not ended yet to SD card
 - `using ILogger::write` // Keep the other forms of write() of ILogger beside the two overrides above: a text, a buffer of char and a number
 - `void setTimestampEnabled(bool enabled)` // Start each log line with the time since power-on as HH:MM:SS, and each run with one session marker line (off by default); the Print path is written as it is
@@ -1077,8 +1077,8 @@ no destructor of its own.
 - `uint8_t getLoggerCount() const` // Get number of registered loggers
 - `bool hasLogger(const ILogger* logger) const` // Check if specific logger is registered
 - `bool hasLogger(const ILogger& logger) const` // Check if specific logger given by reference is registered
-- `size_t write(uint8_t ch)` // Forward character write to all registered loggers
-- `size_t write(const uint8_t* buffer, size_t size)` // Forward buffer write to all registered loggers
+- `size_t write(uint8_t ch)` // Write single character to all registered loggers that are not muted; 1 when a logger took it, 0 when none did or when muted
+- `size_t write(const uint8_t* buffer, size_t size)` // Write buffer to all registered loggers that are not muted; size when a logger took any of it, 0 when none did or when muted
 - `void flush()` // Flush all registered loggers, so that one that holds text back writes it
 - `using ILogger::write` // Keep the other forms of write() of ILogger beside the two overrides above: a text, a buffer of char and a number
 

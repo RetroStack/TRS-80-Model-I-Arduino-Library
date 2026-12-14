@@ -1005,6 +1005,15 @@ date and title.
   before" leave the FileBrowser, SerialLogger and SDCard pages, and
   `docs/CompositeLogger.md` describes its methods in prose like the other
   logger pages, its contents in page order. Bench check owed.
+- **File classes index:** `Code-Structure.md` gave the return and failure
+  cases of the file classes more briefly than their headers: the entries
+  of `SDCard.open()`, of the loggers' `write()` and `begin()` and of the
+  viewers' constructors now say what the headers say, among it that a
+  muted logger takes nothing and that `SDCardLogger::begin()` reports a
+  failure on Serial. The page methods and `refreshFile()` of both viewers
+  say when they return `false` in the headers and the index, as their
+  sources did, and the comment of `HEAP_HEADROOM_BYTES` gives avr-libc's
+  margin in the words of the one above `canLogAllocFailure()`.
 
 ## 2.4.1 - 12 December 2026 - Open Items of the Fourth Sweep
 
