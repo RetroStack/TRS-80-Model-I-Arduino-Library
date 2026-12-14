@@ -12,7 +12,7 @@ The display panel and a second render target that prints what the UI draws to th
 ## What It Does
 
 - Registers a `MirrorTarget`, a 1-bit canvas of 128x64 pixels, as target 1 and prints "Serial mirror registered" and "Targets registered: 2" to Serial. Without memory for the canvas it prints "Serial mirror not registered" and counts one target.
-- Opens a console titled "Render Targets" that writes three lines.
+- Opens a console titled "Render Targets" that writes four lines. The console breaks its lines for target 0, the panel, as consoles do; a target narrower than the panel, as the mirror of 128 pixels is, shows the first 21 columns of each line. So no line is longer than that.
 - `loop()` calls `serialMirror.flush()`, which prints the canvas to Serial whenever a new frame has been drawn: one line of text for each row of pixels, `#` for a lit pixel and `.` for an unlit one.
 - The mirror is small, so it gets the layout of a small display: a header of one line and no footer.
 - The canvas costs 1024 bytes of SRAM. Printing one frame takes about 0.7 s at 115200 baud, and the buttons are not read meanwhile.

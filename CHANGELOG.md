@@ -470,6 +470,12 @@ date and title.
   ones. `ComprehensiveScreen` takes 178 bytes more flash,
   `ComprehensiveContent` 142 more and `ComprehensiveButtonScreen` 190 less.
   Bench check owed.
+- **Examples:** the mirror of `SimpleRenderTargets` showed the first
+  line of its console cut to `This text is drawn on`: the console breaks
+  its lines for the panel, 53 columns on 320x240, and the mirror of 128
+  pixels shows the first 21 columns of each. The console writes four
+  lines of at most 21 characters now, which both show whole. The sketch
+  takes 10 bytes more flash.
 
 ### Added
 

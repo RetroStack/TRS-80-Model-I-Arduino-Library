@@ -14,10 +14,13 @@ MirrorConsole::MirrorConsole() : ConsoleScreen()
     // No drawing in the constructor: the screen is not active yet.
 }
 
+// The console breaks its lines for the panel, target 0, and the mirror shows
+// the first 21 columns of each: so no line is longer than that.
 void MirrorConsole::_executeOnce()
 {
     cls();
-    println(F("This text is drawn on every"));
-    println(F("enabled render target"));
-    println(F("and pushed to each."));
+    println(F("This text is drawn"));
+    println(F("on every enabled"));
+    println(F("render target and"));
+    println(F("pushed to each."));
 }
