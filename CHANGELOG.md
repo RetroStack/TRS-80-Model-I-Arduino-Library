@@ -620,6 +620,18 @@ date and title.
   `index-check.py` does, with the generator of `Model1LowLevel` expanded,
   so the page has to name all 48 signal accessors, and its three
   allowances for the generator go. Every bullet matched its header.
+- **Checkers:** the list of display providers is checked against
+  `src/Display_*.h`. `panels-check.py` reports a provider that the
+  panel-selection block of the examples, the provider job of the
+  workflow, the tables Display Providers and Fitting a Panel of
+  `docs/Compatibility.md` or Available Providers of `docs/DisplayProvider.md`
+  leaves out, and a column "In the CI provider job" that disagrees with
+  the job; `Display_ILI9325` stays out of the job on purpose, as before.
+  `deps-check.py` compares the versions of the AVR core, `arduino-cli`
+  and Arduino Lint that the workflow sets with the Board and Core table
+  of `docs/Compatibility.md`. `docs/Troubleshooting.md` and the comment
+  in `platformio.ini` point to the workflow and that table instead of
+  repeating the core version.
 
 ### Changed
 

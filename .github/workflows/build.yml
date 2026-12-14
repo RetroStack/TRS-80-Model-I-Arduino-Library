@@ -126,10 +126,10 @@ jobs:
       - name: Links, shape and excerpts of the example READMEs, and a README and bench per sketch
         if: ${{ !cancelled() }}
         run: python3 extras/tools/readme-check.py
-      - name: Dependency versions in the workflow, library.properties, platformio.ini and docs
+      - name: Dependency and toolchain versions in the workflow, library.properties, platformio.ini and docs
         if: ${{ !cancelled() }}
         run: python3 extras/tools/deps-check.py
-      - name: The panel-selection blocks of the example sketches are alike
+      - name: The display providers of src in the panel-selection blocks, the provider job and the docs tables
         if: ${{ !cancelled() }}
         run: python3 extras/tools/panels-check.py
 

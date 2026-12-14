@@ -379,7 +379,7 @@ The compile stops at the first file of the library that tests for the SD library
 
 The compiler is older than GCC 5 and does not know `__has_include`, the test with which these files ask whether the sketch brought that library in. Arduino AVR Boards ships avr-gcc 5.4.0 from version 1.6.22 on and 7.3.0 from 1.8.1 on.
 
-**Fix:** update "Arduino AVR Boards" in the Boards Manager of the Arduino IDE, or with `arduino-cli core install arduino:avr`. The build of this repository uses 1.8.7 ([Compatibility](Compatibility.md#board-and-core)).
+**Fix:** update "Arduino AVR Boards" in the Boards Manager of the Arduino IDE, or with `arduino-cli core install arduino:avr`. The version the build of this repository uses is in [Board and Core](Compatibility.md#board-and-core).
 
 ## Low Memory
 

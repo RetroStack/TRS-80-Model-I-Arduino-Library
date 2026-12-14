@@ -378,11 +378,11 @@ A provider that is to become part of the library goes into `src/` as `Display_<N
 
 - `keywords.txt`: the class name, one tab, `KEYWORD1`
 - `Code-Structure.md`: the class and its methods; `extras/tools/index-check.py` reports what is missing in either
-- the table in [Available Providers](#available-providers) and the provider table of [Compatibility](Compatibility.md#display-providers)
-- `.github/workflows/build.yml`: the `provider` matrix of the provider job, which compiles a sketch for each provider
+- the table in [Available Providers](#available-providers), and the tables of [Display Providers](Compatibility.md#display-providers) and [Fitting a Panel](Compatibility.md#fitting-a-panel) in Compatibility
+- `.github/workflows/build.yml`: the `provider` matrix of the provider job, which compiles a sketch for each provider; the column "In the CI provider job" of Compatibility says whether it is in it
 - a driver package that is new to the library, at one version, in `LIBRARIES` of the workflow, in `depends=` of `library.properties`, in `lib_deps` of `platformio.ini` and in the Dependencies table of Compatibility; `extras/tools/deps-check.py` compares the four. In `LIBRARIES` it goes where the install order keeps every pin, as the comment there says
 - the driver table of [Troubleshooting](Troubleshooting.md#a-display-driver-is-missing), with the header the provider includes
-- the panel-selection block at the top of the example sketches, changed in all of them with one scripted replacement; `extras/tools/panels-check.py` reports a copy that differs
+- the panel-selection block at the top of the example sketches, changed in all of them with one scripted replacement; `extras/tools/panels-check.py` reports a copy that differs, and a provider of `src/` that the block, the three tables or the matrix leave out, which for the matrix is only `Display_ILI9325`
 
 It does not go into `includes=` of `library.properties`. That line names `Model1.h` and `M1Shield.h` alone, and a sketch includes the header of the provider it uses itself.
 

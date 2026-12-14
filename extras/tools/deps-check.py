@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Check that every place naming the versions of the libraries the sketches compile with names the same ones.
+"""Check that every place naming the versions of the libraries the sketches compile with names the same ones,
+and that the docs name the versions of the core and the tools that CI builds with.
 
-Usage: python3 extras/tools/deps-check.py [<tree>]                          the four places below
+Usage: python3 extras/tools/deps-check.py [<tree>]                          the places below
        python3 extras/tools/deps-check.py [<tree>] --installed <lib list>   also what arduino-cli installed
 
 <tree> is a working tree of the library, taken when the first argument is a folder; without one, the
@@ -16,13 +17,17 @@ compared with:
   - lib_deps of platformio.ini: every pinned package at its pin, nothing else, and in the reverse order;
   - the table under "## Dependencies" of docs/Compatibility.md: a row for every pinned package, with
     the pin under "CI builds with" and "<floor> or later" or "Not named" under what depends= asks for.
+  - the table under "## Board and Core" of docs/Compatibility.md: its rows "Arduino AVR core", "Build
+    tool" and "Arduino Lint" name, under "What CI builds with", the AVR_CORE_VERSION and the
+    ARDUINO_CLI_VERSION of the env block of the workflow and the version: of its arduino-lint-action
+    step. Other pages link that table rather than repeat a version.
 The list itself has to end with Adafruit GFX Library, Adafruit BusIO and SD, in this order. Each install
 also fetches what the package depends on, at its newest release, and replaces a copy installed before:
 the drivers depend on GFX and BusIO and GFX on BusIO, so these are installed after them. Which driver
 pulls in which other one changes with their releases; --installed, which the compile jobs run, is what
 shows that the order keeps every pin. PlatformIO keeps a library that is installed already, so its
 order is the other way round.
---installed takes the output of "arduino-cli lib list --json" instead of the four places and reports a
+--installed takes the output of "arduino-cli lib list --json" instead of the places above and reports a
 pinned package that is not installed at its pin.
 """
 import json
@@ -58,6 +63,32 @@ def pins_of_workflow(path):
                 pins.append((name, m.group(1)))
                 name = None
     return pins
+
+
+def toolchain_of_workflow(path):
+    """{row of the Board and Core table: (version, where the workflow sets it)}; a version the workflow
+    does not set is None."""
+    lines = open(path, encoding='utf-8').read().split('\n')
+    found = {}
+    for i, line in enumerate(lines):
+        m = re.match(r'^  (AVR_CORE_VERSION|ARDUINO_CLI_VERSION):\s*"?([^"\s]+)"?\s*$', line)
+        if m:
+            found[m.group(1)] = m.group(2)
+        if re.search(r'\buses:\s*arduino/arduino-lint-action@', line):
+            # The version: of the step: the lines below it that are indented further than its uses:
+            indent = len(line) - len(line.lstrip(' -'))
+            for following in lines[i + 1:]:
+                if following.strip() and (len(following) - len(following.lstrip()) < indent or following.lstrip().startswith('-')):
+                    break
+                m = re.match(r'^\s+version:\s*"?([^"\s]+)"?\s*$', following)
+                if m:
+                    found['lint'] = m.group(1)
+                    break
+    return {
+        'Arduino AVR core': (found.get('AVR_CORE_VERSION'), 'AVR_CORE_VERSION'),
+        'Build tool': (found.get('ARDUINO_CLI_VERSION'), 'ARDUINO_CLI_VERSION'),
+        'Arduino Lint': (found.get('lint'), 'the version: of the arduino-lint-action step'),
+    }
 
 
 def main(args):
@@ -144,6 +175,22 @@ def main(args):
         asks = '%s or later' % depends[name] if depends.get(name) else 'Not named'
         if rows[name] != (pinned[name], asks):
             findings.append('docs/Compatibility.md: %s has %s and "%s", expected %s and "%s"' % ((name,) + rows[name] + (pinned[name], asks)))
+
+    tools = toolchain_of_workflow(os.path.join(tree, '.github', 'workflows', 'build.yml'))
+    rows, section = {}, False
+    for line in open(os.path.join(tree, 'docs', 'Compatibility.md'), encoding='utf-8'):
+        if line.startswith('## '):
+            section = line.strip() == '## Board and Core'
+        cells = [c.strip() for c in line.strip().strip('|').split('|')] if section and line.startswith('|') else []
+        if len(cells) >= 2:
+            rows[cells[0]] = cells[1]
+    for row, (version, where) in tools.items():
+        if version is None:
+            findings.append('.github/workflows/build.yml: no %s' % where)
+        elif row not in rows:
+            findings.append('docs/Compatibility.md: Board and Core has no row "%s"' % row)
+        elif not re.search(r'(?<![\w.])' + re.escape(version) + r'(?![\w.])', rows[row]):
+            findings.append('docs/Compatibility.md: Board and Core row "%s" has "%s", the workflow sets %s in %s' % (row, rows[row], version, where))
 
     return report(pins, findings)
 

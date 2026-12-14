@@ -55,7 +55,7 @@ The libraries a sketch is compiled with, as the Library Manager names them.
 - **Adafruit SH110X 2.1.15 is the lowest version for a reason.** In 2.1.14 and older, `begin()` of the SH1106 driver goes on when it cannot allocate the 1024 bytes of its framebuffer, or its I2C device: it draws its splash screen through a null pointer, over the registers, the I/O ports and the start of the RAM of the Mega, and the sketch can hang or misbehave from there. From 2.1.15 on it returns `false`, and `M1Shield.begin()` with it, which logs that the panel cannot be created. The driver has no version macro, so this library cannot refuse an older one: update it with the Library Manager.
 - **Newer versions are not compiled by CI.** `library.properties` sets a lowest version and no highest, so the Library Manager installs the newest one. CI installs exactly the versions in the table, and the warning gate fails when one of them is not installed at its version.
 - **`platformio.ini`** pins all eight packages to the same versions. Its `lib_extra_dirs` stays for the driver of `Display_ILI9325`; a copy of a pinned package found there is used instead of the pin, as the comment in the file says.
-- **`extras/tools/deps-check.py`** compares the versions of the workflow, `library.properties`, `platformio.ini` and this table. The docs job of the workflow runs it.
+- **`extras/tools/deps-check.py`** compares the versions of the workflow, `library.properties`, `platformio.ini` and this table, and the versions of the core, `arduino-cli` and Arduino Lint in the workflow with [Board and Core](#board-and-core). The docs job of the workflow runs it.
 - The Library Manager also installs what the Adafruit drivers themselves depend on. No sketch of this repository includes those libraries.
 
 ## Display Providers
@@ -78,6 +78,7 @@ One provider class per panel, each in a header of its own name (`Display_ILI9341
 - **The example sketches** that use a display select `Display_ST7789_320x240` and list the other providers commented out. The comments of the two OLED entries name the bus each defaults to and the argument for the other one. ComprehensiveRenderTargets adds a `Display_ST7735` as its second panel.
 - **`Display_ILI9325`** includes a driver header that is in none of the packages of `library.properties`, and this repository does not say where to get it. The workflow leaves the provider out because the library with that header is not published. A sketch that includes `Display_ILI9325.h` needs that driver installed.
 - **The two monochrome providers** take their bus in the constructor: `Display_SSD1306` is on SPI by default, `Display_SH1106` on I2C.
+- `extras/tools/panels-check.py` compares the providers of `src/` with this table, the table of [Fitting a Panel](#fitting-a-panel), the one of [Available Providers](DisplayProvider.md#available-providers), the provider job of the workflow and the panel-selection block of the example sketches.
 - The versions are those of [Dependencies](#dependencies). [DisplayProvider](DisplayProvider.md) describes the providers themselves, and [Troubleshooting](Troubleshooting.md#the-display-stays-blank) what to check when a panel stays blank.
 
 ## Fitting a Panel
