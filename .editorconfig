@@ -25,6 +25,24 @@ indent_style = tab
 [Makefile]
 indent_style = tab
 
+# The checkers in extras/tools: four spaces per level
+[*.py]
+indent_style = space
+indent_size = 4
+
+# The scripts in extras/ci: two spaces per level
+[*.sh]
+indent_style = space
+indent_size = 2
+
 # Two spaces at the end of a line are a line break in Markdown
 [*.md]
 trim_trailing_whitespace = false
+
+# The files of the Patchbay cards go onto a card byte for byte, as .gitattributes says.
+# Last, so that no section above sets these again for a card file
+[extras/workbench/cards/**]
+charset = unset
+end_of_line = unset
+insert_final_newline = unset
+trim_trailing_whitespace = unset

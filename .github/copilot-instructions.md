@@ -154,7 +154,7 @@ Each of these has one home. Use it instead of writing the value or the text agai
 - **Header Guards**: Use uppercase with underscores (e.g., `#ifndef COMPREHENSIVE_SCREEN_H` for `ComprehensiveScreen.h`). Single characters should not be separated (e.g., `ILOGGER_H` not `I_LOGGER_H`). Always include matching comment: `#endif /* HEADER_NAME_H */`
 - **No special characters**: ASCII-only throughout codebase
 - **`begin()`**: A no-argument `begin()` is the standard way to initialize a class of this library. Such a method is defined even when its body is trivial, and it is never removed. Today `Model1` (`begin(int refreshTimer = -1)`), `M1Shield` (`begin()` and `begin(DisplayProvider &)`), `SDCardLogger` and the buses (`BusBase`) have one; `DisplayRenderTarget::begin(cs, dc, rst)` takes the pins of its panel.
-- **Formatting**: Follow `.editorconfig`: four spaces per level in `.h`, `.cpp` and `.ino`, two in `.yml`, a tab in `keywords.txt` and in the `Makefile`; LF line ends, a final newline, no trailing whitespace (Markdown keeps it, where two spaces break a line). Braces stand on a line of their own (Allman style).
+- **Formatting**: Follow `.editorconfig`: four spaces per level in `.h`, `.cpp` and `.ino` and in the Python checkers, two in `.yml` and in the shell scripts, a tab in `keywords.txt` and in the `Makefile`; LF line ends, a final newline, no trailing whitespace (Markdown keeps it, where two spaces break a line). The files of the Patchbay cards in `extras/workbench/cards` are left as they are. Braces stand on a line of their own (Allman style).
 
 ### Declarations
 

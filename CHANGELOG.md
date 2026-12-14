@@ -804,6 +804,9 @@ date and title.
   once; their output and code are unchanged. ComprehensiveKeyboard drops
   `updateModifierState()`, which could no longer change anything since
   each scan sets the state of SHIFT first, and takes 24 bytes less flash.
+- **Repository:** `.editorconfig` gives the Python checkers four spaces
+  per level and the CI scripts two, and leaves the files of the Patchbay
+  cards as they are, which `.gitattributes` keeps byte for byte.
 
 ### Docs
 
