@@ -1,5 +1,13 @@
 # TRS-80 Model1 - Changelog
 
+## Unreleased
+
+### Docs
+
+- `2.2.1` has a tag, on its release commit `7551221`: the TRS-80 Model I
+  Test Harness is built against that commit, and its install steps take
+  the tag's archive. README's Installation names it with the other tags.
+
 ## 2.5.0 - 13 December 2026 - Fifth Sweep: Heap and Bus Safety, Small Panels, Consistency
 
 A fifth review of the whole library, after the ones that produced 2.0.0,
